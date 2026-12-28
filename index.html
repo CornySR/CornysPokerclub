@@ -3,12 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cornys Pokerclub – Texas Hold'em offline</title>
-  <link rel="stylesheet" href="css/style.css">
+  <title>Cornys Pokerclub – Texas Hold'em offline im Browser</title>
+  <meta name="description" content="Cornys Pokerclub: No-Limit Texas Hold'em gegen Computergegner. Läuft komplett offline im Browser – ohne Konto, ohne Server, ohne Echtgeld.">
+  <meta name="theme-color" content="#0b1410">
+  <link rel="stylesheet" href="css/landing.css">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230f3b2a' stroke='%23e8c877' stroke-width='4'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='34' fill='%23e8c877'%3E%E2%99%A0%3C/text%3E%3C/svg%3E">
 </head>
 <body>
-  <!-- Gemeinsame SVG-Bausteine: Farbsymbole, Kartenrückseite, Verläufe -->
+  <!-- Dieselben SVG-Bausteine wie im Spiel: Farbsymbole, Kartenrückseite, Verläufe -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
       <symbol id="suit-h" viewBox="0 0 100 100"><path d="M50 90 C 22 68, 4 50, 4 30 C 4 13, 17 4, 30 4 C 40 4, 47 10, 50 19 C 53 10, 60 4, 70 4 C 83 4, 96 13, 96 30 C 96 50, 78 68, 50 90 Z"/></symbol>
@@ -25,124 +27,279 @@
     </defs>
   </svg>
 
-  <div id="app">
-    <header class="topbar">
-      <a class="brand" href="#" id="brand-link"><span id="brand-logo"></span><span class="brand-text">Cornys <b>Pokerclub</b></span></a>
-      <div class="topbar-right">
-        <div class="bankroll" title="Deine Chips auf dem Konto (Spielgeld)"><span class="chip-icon" id="bankroll-chip"></span><span id="bankroll">0</span></div>
-        <button class="icon-btn" id="btn-help" title="Regeln & Handrangfolge">?</button>
-        <button class="icon-btn" id="btn-settings" title="Einstellungen">⚙</button>
-      </div>
-    </header>
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="#top"><span class="brand-logo" id="brand-logo"></span><span>Cornys <b>Pokerclub</b></span></a>
+      <nav class="nav-links" aria-label="Seitennavigation">
+        <a href="#tische">Tische</a>
+        <a href="#gegner">Gegner</a>
+        <a href="#offline">Offline spielen</a>
+        <a href="https://github.com/CornySR/CornysPokerclub" rel="noopener">GitHub</a>
+      </nav>
+      <a class="btn btn-gold btn-small" href="play.html">▶ Spielen</a>
+    </div>
+  </header>
 
-    <!-- LOBBY -->
-    <main id="lobby" class="view">
-      <section class="hero">
-        <div class="hero-text">
-          <h1>Servus, <span id="hero-name">Corny</span>!</h1>
-          <p>Texas Hold'em No-Limit gegen schlaue Computergegner. Komplett offline – nur du, die Karten und ein paar zwielichtige Gestalten am Tisch.</p>
+  <main id="top">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="dot"></span> No-Limit Texas Hold'em · 100 % offline</p>
+          <h1>Servus am Tisch.<br><span>Die Karten sind gemischt.</span></h1>
+          <p class="lead">Cornys Pokerclub ist ein vollständiges Texas-Hold'em-Spiel für den Browser. Du spielst gegen
+            Computergegner mit eigener Persönlichkeit – ohne Konto, ohne Server, ohne Werbung und ohne Echtgeld.
+            Einmal geladen, läuft alles lokal auf deinem Rechner.</p>
           <div class="hero-actions">
-            <button class="btn btn-gold" id="btn-quick">▶ Schnellstart</button>
-            <button class="btn btn-ghost" id="btn-free" hidden>Gratis-Chips holen</button>
+            <a class="btn btn-gold btn-big" href="play.html" id="start-btn">▶ Spiel starten</a>
+            <a class="btn btn-ghost btn-big" href="https://github.com/CornySR/CornysPokerclub" rel="noopener">
+              <svg class="gh-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+              Quellcode auf GitHub</a>
           </div>
-          <div class="stats" id="stats"></div>
+          <ul class="badges">
+            <li>Keine Anmeldung</li>
+            <li>Keine Installation</li>
+            <li>Nur Spielgeld</li>
+            <li>Open Source (MIT)</li>
+          </ul>
         </div>
-        <div class="hero-art" id="hero-art"></div>
-      </section>
 
-      <section class="lobby-list">
-        <div class="lobby-head">
-          <h2>Cash-Game-Tische</h2>
-          <div class="filters" id="filters">
-            <button class="filter active" data-f="alle">Alle</button>
-            <button class="filter" data-f="niedrig">Niedrig</button>
-            <button class="filter" data-f="mittel">Mittel</button>
-            <button class="filter" data-f="hoch">Hoch</button>
-          </div>
-        </div>
-        <div class="table-list" role="table">
-          <div class="tl-row tl-header" role="row">
-            <span></span><span>Tisch</span><span>Spiel</span><span>Blinds</span><span>Buy-in</span><span>Spieler</span><span>Ø Pot</span><span></span>
-          </div>
-          <div id="table-rows"></div>
-        </div>
-        <p class="footnote">Gespielt wird ausschließlich mit Spielgeld. Dein Kontostand wird lokal in diesem Browser gespeichert.</p>
-      </section>
-    </main>
-
-    <!-- TISCH -->
-    <main id="table-view" class="view" hidden>
-      <div class="table-top">
-        <button class="btn btn-small btn-ghost" id="btn-leave">← Lobby</button>
-        <div class="table-title" id="table-title"></div>
-        <div class="table-top-right">
-          <button class="btn btn-small btn-ghost" id="btn-topup">Aufstocken</button>
-          <button class="btn btn-small btn-ghost" id="btn-log-toggle">Verlauf</button>
-        </div>
-      </div>
-      <div class="table-main">
-        <div class="stage-wrap" id="stage-wrap">
-          <div class="stage" id="stage">
-            <div class="rail"><div class="felt" id="felt"><div class="felt-line"></div><div class="felt-mark" id="felt-mark"></div></div></div>
-            <div class="center">
-              <div class="pot" id="pot"></div>
-              <div class="board" id="board"></div>
-              <div class="table-msg" id="table-msg"></div>
-            </div>
-            <div id="seats"></div>
-            <div id="bets"></div>
-            <div class="dealer-btn" id="dealer-btn">D</div>
-            <div id="fx"></div>
-          </div>
-        </div>
-        <aside class="log-panel" id="log-panel">
-          <h3>Handverlauf</h3>
-          <div class="log" id="log"></div>
-        </aside>
-      </div>
-      <div class="action-bar" id="action-bar">
-        <div class="hand-info" id="hand-info"></div>
-        <div class="actions" id="actions">
-          <div class="pre-actions" id="pre-actions">
-            <label><input type="checkbox" id="pre-checkfold"> Check/Passen</label>
-            <label><input type="checkbox" id="pre-check"> Check</label>
-            <label><input type="checkbox" id="pre-call"> Jeden Einsatz mitgehen</label>
-          </div>
-          <div class="live-actions" id="live-actions" hidden>
-            <div class="raise-box" id="raise-box">
-              <div class="presets">
-                <button data-p="min">Min</button><button data-p="0.5">½ Pot</button><button data-p="0.75">¾ Pot</button><button data-p="1">Pot</button><button data-p="max">All-in</button>
-              </div>
-              <div class="slider-row">
-                <button class="step" id="raise-minus">−</button>
-                <input type="range" id="raise-slider">
-                <button class="step" id="raise-plus">+</button>
-                <input type="number" id="raise-input" inputmode="numeric">
-              </div>
-            </div>
-            <div class="main-buttons">
-              <button class="btn act act-fold" id="act-fold">Passen <kbd>F</kbd></button>
-              <button class="btn act act-call" id="act-call">Checken <kbd>C</kbd></button>
-              <button class="btn act act-raise" id="act-raise">Erhöhen <kbd>R</kbd></button>
+        <div class="hero-art" aria-hidden="true">
+          <div class="spot"></div>
+          <div class="mini-rail">
+            <div class="mini-felt">
+              <div class="mini-felt-line"></div>
+              <div class="mini-mark">CORNYS<small>POKERCLUB</small></div>
+              <div class="pot-pill"><span id="pot-chip"></span>Pot 2.450</div>
+              <div class="board" id="hero-board"></div>
             </div>
           </div>
+          <div class="hole" id="hero-hole"></div>
+          <div class="hand-tag">Royal Flush in Herz</div>
+          <div class="float-chip c1" id="fc1"></div>
+          <div class="float-chip c2" id="fc2"></div>
+          <div class="float-chip c3" id="fc3"></div>
         </div>
       </div>
-    </main>
-  </div>
+    </section>
 
-  <!-- Dialoge -->
-  <div class="modal-back" id="modal-back" hidden>
-    <div class="modal" id="modal" role="dialog" aria-modal="true"></div>
-  </div>
-  <div class="toast" id="toast" hidden></div>
+    <!-- KENNZAHLEN -->
+    <section class="facts wrap" aria-label="Auf einen Blick">
+      <div><b>6</b><span>Cash-Game-Tische</span></div>
+      <div><b>2–9</b><span>Plätze pro Tisch</span></div>
+      <div><b>6</b><span>Gegnertypen</span></div>
+      <div><b>10.000</b><span>Start-Chips</span></div>
+      <div><b>0</b><span>Server &amp; Tracker</span></div>
+    </section>
+
+    <!-- FEATURES -->
+    <section class="section wrap">
+      <div class="section-head">
+        <p class="kicker">Was dich erwartet</p>
+        <h2>Echtes Hold'em, kein Spielzeug</h2>
+        <p>Vollständige No-Limit-Regeln mit Blinds, Nebenpots und Showdown. Gebaut aus reinem HTML, CSS und JavaScript –
+          jede Karte, jeder Chip und jedes Gesicht am Tisch wird direkt im Browser als Grafik erzeugt.</p>
+      </div>
+      <div class="features">
+        <article class="feature">
+          <svg viewBox="0 0 48 48" class="f-icon" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="3"/><path d="M10 38 L38 10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M15 21a13 13 0 0 1 18 0M19 26a7 7 0 0 1 10 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="32" r="2.6" fill="currentColor"/></svg>
+          <h3>Komplett offline</h3>
+          <p>Keine externen Bibliotheken, Schriften oder Bilder. Ordner öffnen, Datei doppelklicken, losspielen – auch im Zug oder im Funkloch.</p>
+        </article>
+        <article class="feature">
+          <svg viewBox="0 0 48 48" class="f-icon" aria-hidden="true"><rect x="9" y="12" width="30" height="26" rx="8" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="18" cy="25" r="3" fill="currentColor"/><circle cx="30" cy="25" r="3" fill="currentColor"/><path d="M24 12V6M18 32h12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="5" r="2.5" fill="currentColor"/></svg>
+          <h3>Gegner mit Charakter</h3>
+          <p>Vom vorsichtigen Fels bis zum Draufgänger: Jeder Bot rechnet Gewinnchancen und Pot-Odds und blufft, wie es zu seinem Typ passt.</p>
+        </article>
+        <article class="feature">
+          <svg viewBox="0 0 48 48" class="f-icon" aria-hidden="true"><ellipse cx="24" cy="34" rx="15" ry="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M9 34v-6c0 2.8 6.7 5 15 5s15-2.2 15-5v6M9 28v-6c0 2.8 6.7 5 15 5s15-2.2 15-5v6" fill="none" stroke="currentColor" stroke-width="3"/><ellipse cx="24" cy="16" rx="15" ry="5" fill="none" stroke="currentColor" stroke-width="3"/></svg>
+          <h3>Saubere Regeln</h3>
+          <p>Richtige Handbewertung, Nebenpots bei All-ins und Heads-up-Blinds. Ein Simulator prüft tausende Hände, damit kein Chip verloren geht.</p>
+        </article>
+        <article class="feature">
+          <svg viewBox="0 0 48 48" class="f-icon" aria-hidden="true"><path d="M8 40V24M18 40V14M28 40V20M38 40V8" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
+          <h3>Dein Fortschritt bleibt</h3>
+          <p>Kontostand, gespielte Hände, größter Pot und beste Hand werden lokal im Browser gespeichert. Pleite? In der Lobby gibt's Gratis-Chips.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- TISCHE -->
+    <section class="section section-felt" id="tische">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="kicker">Sechs Tische, sechs Stimmungen</p>
+          <h2>Von der Anfängerbucht bis zum Kristallsaal</h2>
+          <p>Alle Tische spielen No-Limit Texas Hold'em als Cash Game. Fang klein an und arbeite dich mit deinem Spielgeld
+            nach oben – höhere Tische öffnen sich, sobald dein Konto das Buy-in hergibt.</p>
+        </div>
+        <div class="tables">
+          <article class="tcard" data-seats="6" data-theme="gruen">
+            <div class="tcard-art"></div>
+            <div class="tcard-body">
+              <h3>Anfängerbucht <span class="lv lv-niedrig">Niedrig</span></h3>
+              <p class="tag">Ideal zum Reinkommen</p>
+              <dl><div><dt>Blinds</dt><dd>1/2</dd></div><div><dt>Buy-in</dt><dd>40 – 200</dd></div><div><dt>Plätze</dt><dd>6</dd></div></dl>
+            </div>
+          </article>
+          <article class="tcard" data-seats="6" data-theme="petrol">
+            <div class="tcard-art"></div>
+            <div class="tcard-body">
+              <h3>Hafenkneipe <span class="lv lv-niedrig">Niedrig</span></h3>
+              <p class="tag">Gemütliche Runde</p>
+              <dl><div><dt>Blinds</dt><dd>5/10</dd></div><div><dt>Buy-in</dt><dd>200 – 1.000</dd></div><div><dt>Plätze</dt><dd>6</dd></div></dl>
+            </div>
+          </article>
+          <article class="tcard" data-seats="2" data-theme="rot">
+            <div class="tcard-art"></div>
+            <div class="tcard-body">
+              <h3>Duell am Deich <span class="lv lv-mittel">Mittel</span></h3>
+              <p class="tag">Heads-up: du gegen einen</p>
+              <dl><div><dt>Blinds</dt><dd>10/20</dd></div><div><dt>Buy-in</dt><dd>400 – 2.000</dd></div><div><dt>Plätze</dt><dd>2</dd></div></dl>
+            </div>
+          </article>
+          <article class="tcard" data-seats="9" data-theme="blau">
+            <div class="tcard-art"></div>
+            <div class="tcard-body">
+              <h3>Rheinterrasse <span class="lv lv-mittel">Mittel</span></h3>
+              <p class="tag">Voller Tisch, 9 Plätze</p>
+              <dl><div><dt>Blinds</dt><dd>25/50</dd></div><div><dt>Buy-in</dt><dd>1.000 – 5.000</dd></div><div><dt>Plätze</dt><dd>9</dd></div></dl>
+            </div>
+          </article>
+          <article class="tcard" data-seats="6" data-theme="bordeaux">
+            <div class="tcard-art"></div>
+            <div class="tcard-body">
+              <h3>Zum Goldenen Hirsch <span class="lv lv-hoch">Hoch</span></h3>
+              <p class="tag">Für Fortgeschrittene</p>
+              <dl><div><dt>Blinds</dt><dd>100/200</dd></div><div><dt>Buy-in</dt><dd>4.000 – 20.000</dd></div><div><dt>Plätze</dt><dd>6</dd></div></dl>
+            </div>
+          </article>
+          <article class="tcard" data-seats="6" data-theme="violett">
+            <div class="tcard-art"></div>
+            <div class="tcard-body">
+              <h3>Kristallsaal <span class="lv lv-hoch">Hoch</span></h3>
+              <p class="tag">High Roller</p>
+              <dl><div><dt>Blinds</dt><dd>500/1.000</dd></div><div><dt>Buy-in</dt><dd>20.000 – 100.000</dd></div><div><dt>Plätze</dt><dd>6</dd></div></dl>
+            </div>
+          </article>
+        </div>
+        <p class="note">Du startest mit 10.000 Chips Spielgeld. Gespielt wird ausschließlich um Spielgeld – es gibt nichts zu kaufen und nichts auszuzahlen.</p>
+      </div>
+    </section>
+
+    <!-- GEGNER -->
+    <section class="section wrap" id="gegner">
+      <div class="section-head">
+        <p class="kicker">Die Stammgäste</p>
+        <h2>Zwielichtige Gestalten am Tisch</h2>
+        <p>Jeder Computergegner bekommt einen von sechs Spielertypen. Vor dem Flop entscheiden die Bots nach Starthand,
+          Position und Erhöhungen, danach nach simulierter Gewinnchance gegen die wahrscheinlichen Hände ihrer Gegner und
+          nach den Pot-Odds. Dazu kommen gelegentliche Bluffs und Slowplays – je nach Typ mal mehr, mal weniger.</p>
+      </div>
+      <div class="bots">
+        <article class="bot" data-seed="771" data-style="fels">
+          <div class="bot-avatar"></div>
+          <div><h3>Fels <small>z. B. Klaus</small></h3><p>Spielt sehr wenige Hände. Wenn er setzt, hat er meistens etwas.</p>
+          <div class="meter" style="--t:.85;--a:.30"><span>Tight</span><span>Aggressiv</span></div></div>
+        </article>
+        <article class="bot" data-seed="1312" data-style="hai">
+          <div class="bot-avatar"></div>
+          <div><h3>Hai <small>z. B. Uschi</small></h3><p>Tight und aggressiv. Wählt ihre Hände sorgfältig und spielt sie dann mit Druck.</p>
+          <div class="meter" style="--t:.68;--a:.78"><span>Tight</span><span>Aggressiv</span></div></div>
+        </article>
+        <article class="bot" data-seed="2024" data-style="wild">
+          <div class="bot-avatar"></div>
+          <div><h3>Draufgänger <small>z. B. Jürgen</small></h3><p>Locker und sehr aggressiv. Erhöht gern und blufft am häufigsten.</p>
+          <div class="meter" style="--t:.30;--a:.88"><span>Tight</span><span>Aggressiv</span></div></div>
+        </article>
+        <article class="bot" data-seed="58" data-style="station">
+          <div class="bot-avatar"></div>
+          <div><h3>Mitgeher <small>z. B. Gisela</small></h3><p>Geht gern mit, erhöht selten. Schwer wegzubluffen, aber gut auszuzahlen.</p>
+          <div class="meter" style="--t:.35;--a:.18"><span>Tight</span><span>Aggressiv</span></div></div>
+        </article>
+        <article class="bot" data-seed="909" data-style="solide">
+          <div class="bot-avatar"></div>
+          <div><h3>Solide <small>z. B. Dieter</small></h3><p>Ausgewogen und berechenbar – der klassische Stammtischspieler.</p>
+          <div class="meter" style="--t:.58;--a:.52"><span>Tight</span><span>Aggressiv</span></div></div>
+        </article>
+        <article class="bot" data-seed="4711" data-style="fuchs">
+          <div class="bot-avatar"></div>
+          <div><h3>Fuchs <small>z. B. Helga</small></h3><p>Trickreich. Blufft gern spät in der Hand, wenn keiner damit rechnet.</p>
+          <div class="meter" style="--t:.55;--a:.62"><span>Tight</span><span>Aggressiv</span></div></div>
+        </article>
+      </div>
+      <p class="names">Am Tisch triffst du unter anderem Klaus, Uschi, Hans-Peter, Gisela, Jürgen, Helga, Dieter, Sabine, Wolfgang, Ingrid,
+        Bernd, Petra, Fritz, Moni, Rüdiger, Heike, Kalle, Svenja, Detlef, Biggi, Horst, Elke, Olli, Jutta, Günther, Frieda, Ole und Hannelore.
+        Namen und Spielertypen werden an jedem Tisch neu gemischt.</p>
+    </section>
+
+    <!-- OFFLINE -->
+    <section class="section section-dark" id="offline">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="kicker">Kein Internet? Kein Problem.</p>
+          <h2>So spielst du offline</h2>
+          <p>Das ganze Spiel besteht aus ein paar lokalen Dateien. Einmal heruntergeladen, brauchst du nie wieder eine Verbindung.</p>
+        </div>
+        <ol class="steps">
+          <li>
+            <span class="step-no">1</span>
+            <h3>Herunterladen</h3>
+            <p>Repository klonen oder auf GitHub über <b>Code → Download ZIP</b> herunterladen und entpacken.</p>
+            <pre><code>git clone https://github.com/CornySR/CornysPokerclub.git</code></pre>
+          </li>
+          <li>
+            <span class="step-no">2</span>
+            <h3>Öffnen</h3>
+            <p><code>play.html</code> doppelklicken – das ist direkt das Spiel. Oder <code>index.html</code> öffnen: Diese Startseite
+              funktioniert ebenfalls offline und führt mit einem Klick an den Tisch.</p>
+          </li>
+          <li>
+            <span class="step-no">3</span>
+            <h3>Spielen</h3>
+            <p>Läuft in Chrome, Edge und Firefox. Wer lieber einen lokalen Server nutzt, startet ihn im Ordner – auch das ohne Internet:</p>
+            <pre><code>python3 -m http.server 8080</code></pre>
+            <p class="small">… und öffnet <code>http://localhost:8080/play.html</code>.</p>
+          </li>
+        </ol>
+
+        <div class="controls">
+          <h3>Steuerung am Tisch</h3>
+          <ul>
+            <li><kbd>F</kbd> Passen</li>
+            <li><kbd>C</kbd> Checken / Mitgehen</li>
+            <li><kbd>R</kbd> Setzen / Erhöhen</li>
+            <li><kbd>↑</kbd><kbd>↓</kbd> Einsatz ändern</li>
+          </ul>
+          <p>Dazu Vorab-Aktionen (Check/Passen, Check, Jeden Einsatz mitgehen), „Aufstocken“ zwischen den Händen und Einstellungen
+            für Name, Spieltempo, Sound, vierfarbiges Deck und Handstärke-Anzeige.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="cta wrap">
+      <div class="cta-inner">
+        <div class="cta-cards" id="cta-cards" aria-hidden="true"></div>
+        <div>
+          <h2>Dein Platz ist frei.</h2>
+          <p>10.000 Chips liegen bereit. Mal sehen, ob Klaus heute wieder nur mit Assen mitgeht.</p>
+        </div>
+        <a class="btn btn-gold btn-big" href="play.html">▶ Jetzt Platz nehmen</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <span class="brand small"><span class="brand-logo" id="footer-logo"></span><span>Cornys <b>Pokerclub</b></span></span>
+      <span>Nur Spielgeld · Kein Glücksspiel um echtes Geld · MIT-Lizenz</span>
+      <a href="https://github.com/CornySR/CornysPokerclub" rel="noopener">github.com/CornySR/CornysPokerclub</a>
+    </div>
+  </footer>
 
   <script src="js/cards.js"></script>
-  <script src="js/ai.js"></script>
-  <script src="js/game.js"></script>
   <script src="js/graphics.js"></script>
-  <script src="js/sound.js"></script>
-  <script src="js/ui.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/landing.js"></script>
 </body>
 </html>

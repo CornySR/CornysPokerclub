@@ -3,6 +3,10 @@
 No-Limit Texas Hold'em gegen Computergegner. Läuft komplett offline im Browser,
 ohne Internet, ohne Konto, ohne Server.
 
+**Online ansehen und direkt spielen:** https://cornysr.github.io/CornysPokerclub/
+(Startseite über GitHub Pages, das Spiel selbst liegt unter
+[`play.html`](https://cornysr.github.io/CornysPokerclub/play.html)).
+
 ## Herunterladen
 
 Repository klonen:
@@ -17,7 +21,9 @@ liegen lokal, es werden keine externen Bibliotheken, Schriften oder Server gelad
 
 ## Starten
 
-Im geklonten bzw. entpackten Ordner einfach `index.html` doppelklicken (oder per Drag & Drop in Chrome, Edge oder Firefox ziehen).
+Im geklonten bzw. entpackten Ordner einfach `play.html` doppelklicken (oder per Drag & Drop in Chrome, Edge oder Firefox ziehen) –
+das ist das Offline-Spiel. `index.html` ist die Startseite mit Beschreibung, Tischen und Gegnern; sie funktioniert ebenfalls
+offline und führt über **▶ Spiel starten** zu `play.html`.
 
 Wer lieber einen lokalen Server nutzt, geht so vor (ebenfalls ohne Internet):
 
@@ -26,7 +32,7 @@ cd CornysPokerclub
 python3 -m http.server 8080
 ```
 
-und öffnet dann `http://localhost:8080`.
+und öffnet dann `http://localhost:8080/play.html` (oder `http://localhost:8080` für die Startseite).
 
 ## Tische
 

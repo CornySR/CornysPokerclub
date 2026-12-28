@@ -2,8 +2,13 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Cornys Pokerclub – Texas Hold'em offline</title>
+  <meta name="theme-color" content="#0b1410">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pokerclub">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="css/style.css">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230f3b2a' stroke='%23e8c877' stroke-width='4'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='34' fill='%23e8c877'%3E%E2%99%A0%3C/text%3E%3C/svg%3E">
 </head>
@@ -30,6 +35,7 @@
       <a class="brand" href="#" id="brand-link"><span id="brand-logo"></span><span class="brand-text">Cornys <b>Pokerclub</b></span></a>
       <div class="topbar-right">
         <div class="bankroll" title="Deine Chips auf dem Konto (Spielgeld)"><span class="chip-icon" id="bankroll-chip"></span><span id="bankroll">0</span></div>
+        <button class="icon-btn" id="btn-stats" title="Statistik & Handverlauf" aria-label="Statistik &amp; Handverlauf"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path d="M4 16V10M8.7 16V5M13.3 16V8M18 16V3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
         <button class="icon-btn" id="btn-help" title="Regeln & Handrangfolge">?</button>
         <button class="icon-btn" id="btn-settings" title="Einstellungen">⚙</button>
       </div>
@@ -66,20 +72,36 @@
           </div>
           <div id="table-rows"></div>
         </div>
-        <p class="footnote">Gespielt wird ausschließlich mit Spielgeld. Dein Kontostand wird lokal in diesem Browser gespeichert.</p>
+      </section>
+
+      <section class="lobby-list">
+        <div class="lobby-head">
+          <h2>Sit &amp; Go-Turniere</h2>
+          <p class="lobby-sub">Feste Spielerzahl, steigende Blinds, kein Nachkaufen – gespielt wird, bis einer alle Chips hat.</p>
+        </div>
+        <div class="table-list" role="table">
+          <div class="tl-row tl-header" role="row">
+            <span></span><span>Turnier</span><span>Stack</span><span>Start-Blinds</span><span>Buy-in</span><span>Spieler</span><span>Preise</span><span></span>
+          </div>
+          <div id="sng-rows"></div>
+        </div>
+        <p class="footnote">Gespielt wird ausschließlich mit Spielgeld. Dein Kontostand, deine Statistik und die letzten Hände werden lokal in diesem Browser gespeichert.</p>
       </section>
     </main>
 
     <!-- TISCH -->
     <main id="table-view" class="view" hidden>
       <div class="table-top">
-        <button class="btn btn-small btn-ghost" id="btn-leave">← Lobby</button>
+        <button class="btn btn-small btn-ghost" id="btn-leave" title="Zurück zur Lobby">←<span class="lbl-long"> Lobby</span></button>
         <div class="table-title" id="table-title"></div>
         <div class="table-top-right">
+          <button class="btn btn-small btn-ghost" id="btn-sitout" title="Aussetzen, ohne den Tisch zu verlassen">Aussetzen</button>
+          <button class="btn btn-small btn-ghost" id="btn-pause" title="Den Tisch anhalten">⏸<span class="lbl-long"> Pause</span></button>
           <button class="btn btn-small btn-ghost" id="btn-topup">Aufstocken</button>
           <button class="btn btn-small btn-ghost" id="btn-log-toggle">Verlauf</button>
         </div>
       </div>
+      <div class="table-info" id="table-info"></div>
       <div class="table-main">
         <div class="stage-wrap" id="stage-wrap">
           <div class="stage" id="stage">
@@ -93,6 +115,9 @@
             <div id="bets"></div>
             <div class="dealer-btn" id="dealer-btn">D</div>
             <div id="fx"></div>
+          </div>
+          <div class="pause-overlay" id="pause-overlay" hidden>
+            <div class="pause-card"><b>Pause</b><p>Der Tisch wartet auf dich.</p><button class="btn btn-gold" id="pause-resume">▶ Weiter</button></div>
           </div>
         </div>
         <aside class="log-panel" id="log-panel">
@@ -144,5 +169,6 @@
   <script src="js/sound.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/pwa.js"></script>
 </body>
 </html>

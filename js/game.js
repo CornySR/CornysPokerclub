@@ -10,6 +10,28 @@ const TABLES = [
   { id: 'kristall',  name: 'Kristallsaal',       sb: 500, bb: 1000, min: 20000, max: 100000, seats: 6, level: 'hoch',    theme: 'violett', tag: 'High Roller' }
 ];
 
+/* Sit & Go: feste Teilnehmerzahl, Turnierchips statt Konto-Chips, Blinds steigen alle paar Hände. */
+const SNG_BLINDS = [[10, 20], [15, 30], [25, 50], [40, 80], [60, 120], [100, 200], [150, 300], [200, 400], [300, 600], [500, 1000], [800, 1600], [1200, 2400]];
+const TOURNAMENTS = [
+  { id: 'sng-duell',      name: 'Heads-up-Turnier',    seats: 2, buyIn: 500,  startStack: 1500, handsPerLevel: 8, payouts: [1],             theme: 'rot',    tag: 'Du gegen einen – der Sieger nimmt alles' },
+  { id: 'sng-feierabend', name: 'Feierabend-Turnier',  seats: 6, buyIn: 1000, startStack: 1500, handsPerLevel: 6, payouts: [0.65, 0.35],    theme: 'petrol', tag: '6 Spieler, Platz 1 und 2 gewinnen' },
+  { id: 'sng-rhein',      name: 'Großes Rheinturnier', seats: 9, buyIn: 2500, startStack: 2000, handsPerLevel: 7, payouts: [0.5, 0.3, 0.2], theme: 'blau',   tag: '9 Spieler, Platz 1 bis 3 gewinnen' }
+];
+
+function sngBlinds(level) {
+  if (level < SNG_BLINDS.length) return SNG_BLINDS[level];
+  const [sb, bb] = SNG_BLINDS[SNG_BLINDS.length - 1];
+  const f = Math.pow(2, level - SNG_BLINDS.length + 1);
+  return [sb * f, bb * f];
+}
+
+function sngPrizes(cfg) {
+  const pool = cfg.buyIn * cfg.seats;
+  const prizes = cfg.payouts.map(f => Math.floor(pool * f));
+  prizes[0] += pool - prizes.reduce((s, x) => s + x, 0);
+  return prizes;
+}
+
 const BOT_NAMES = ['Klaus', 'Uschi', 'Hans-Peter', 'Gisela', 'Jürgen', 'Helga', 'Dieter', 'Sabine', 'Wolfgang', 'Ingrid',
   'Bernd', 'Petra', 'Fritz', 'Moni', 'Rüdiger', 'Heike', 'Lars', 'Anke', 'Kalle', 'Svenja', 'Detlef', 'Biggi',
   'Horst', 'Elke', 'Torsten', 'Karin', 'Olli', 'Jutta', 'Günther', 'Mareike', 'Sven', 'Frieda', 'Ole', 'Hannelore'];
@@ -32,7 +54,8 @@ function newPlayer(o) {
     id: playerIdCounter++, name: 'Spieler', stack: 0, isHuman: false, style: 'solide', avatarSeed: 1,
     hole: [], bet: 0, totalBet: 0, folded: false, allIn: false, inHand: false, hasActed: false,
     lastActedLevel: -1, preflopRole: 'none', aggressiveThisStreet: false, lastAction: null,
-    showCards: false, thinking: false, winner: false, winAmount: 0, handName: '', bestCards: null
+    showCards: false, thinking: false, winner: false, winAmount: 0, handName: '', bestCards: null,
+    sittingOut: false, handStart: 0
   }, o);
 }
 
@@ -59,8 +82,14 @@ class PokerTable {
     this.humanSeat = -1;
     this.pendingTopUp = 0;
     this.message = '';
+    this.paused = false;
+    this.handLog = [];
+    if (!cfg.tournament) this.seatStartingBots();
+  }
 
-    // Startbesetzung: ein Platz bleibt für Corny frei, der Rest teilweise belegt
+  /* Startbesetzung: ein Platz bleibt für Corny frei, der Rest teilweise belegt */
+  seatStartingBots() {
+    const cfg = this.cfg;
     const botCount = cfg.seats === 2 ? 1 : Math.max(2, cfg.seats - 1 - Math.floor(Math.random() * 2));
     const free = [];
     for (let i = 0; i < cfg.seats; i++) free.push(i);
@@ -103,11 +132,26 @@ class PokerTable {
     if (this.destroyed) throw new Abort();
     const factor = this.settings.speedFactor();
     await new Promise(res => { this._timer = setTimeout(res, ms * factor); });
+    while (this.paused && !this.destroyed) await new Promise(res => { this._resume = res; });
     if (this.destroyed) throw new Abort();
   }
 
+  setPaused(on) {
+    this.paused = on;
+    if (!on && this._resume) { const r = this._resume; this._resume = null; r(); }
+    this.emit();
+  }
+
+  /* Am Cash-Tisch bekommt ein aussetzender Spieler keine Karten und zahlt keine Blinds.
+     Im Turnier laufen seine Blinds weiter und seine Hände werden automatisch gepasst. */
+  skipsHand(p) { return p.sittingOut && !this.cfg.tournament; }
+
   emit() { if (!this.destroyed) this.ui.render(this); }
-  log(msg, cls) { if (!this.destroyed) this.ui.log(msg, cls); }
+  log(msg, cls) {
+    if (this.destroyed) return;
+    this.handLog.push([msg, cls || '']);
+    this.ui.log(msg, cls);
+  }
 
   /* ---------- Sitzplatz ---------- */
   sitHuman(name, stack, avatarSeed) {
@@ -126,13 +170,14 @@ class PokerTable {
   destroy() {
     this.destroyed = true;
     clearTimeout(this._timer);
+    if (this._resume) this._resume();
     if (this._humanReject) this._humanReject(new Abort());
   }
 
   async run() {
     try {
       await this.wait(500);
-      while (!this.destroyed) {
+      while (!this.destroyed && !this.finished) {
         await this.playHand();
         await this.betweenHands();
       }
@@ -180,9 +225,25 @@ class PokerTable {
     this.emit();
 
     const h = this.human();
+    if (h && h.stack <= 0 && this.pendingTopUp > 0) this.applyTopUp(h);
     if (h && h.stack <= 0) {
       const choice = await this.askRebuy();
       if (choice === 'leave') return;
+    }
+  }
+
+  /* Vorgemerktes Aufstocken nie über das Tisch-Maximum; der Rest geht aufs Konto zurück. */
+  applyTopUp(me) {
+    const add = Math.min(this.pendingTopUp, Math.max(0, this.cfg.max - me.stack));
+    const back = this.pendingTopUp - add;
+    this.pendingTopUp = 0;
+    if (add > 0) {
+      me.stack += add;
+      this.log(me.name + ' stockt um ' + fmt(add) + ' Chips auf.', 'sys');
+    }
+    if (back > 0) {
+      if (this.ui.refund) this.ui.refund(this, back);
+      this.log(fmt(back) + ' vorgemerkte Chips gehen zurück aufs Konto (Tisch-Maximum erreicht).', 'sys');
     }
   }
 
@@ -196,14 +257,11 @@ class PokerTable {
   /* ---------- Eine Hand ---------- */
   async playHand() {
     const me = this.human();
-    if (me && this.pendingTopUp > 0) {
-      me.stack += this.pendingTopUp;
-      this.log(me.name + ' stockt um ' + fmt(this.pendingTopUp) + ' Chips auf.', 'sys');
-      this.pendingTopUp = 0;
-    }
-    const ready = this.players().filter(p => p.stack > 0);
+    if (me && this.pendingTopUp > 0) this.applyTopUp(me);
+    const ready = this.players().filter(p => p.stack > 0 && !this.skipsHand(p));
     if (ready.length < 2) {
-      this.message = 'Warte auf Mitspieler …';
+      for (const p of this.players()) Object.assign(p, { inHand: false, hole: [], lastAction: null, winner: false });
+      this.message = me && me.sittingOut && me.stack > 0 ? 'Du setzt aus.' : 'Warte auf Mitspieler …';
       this.emit();
       await this.wait(1200);
       return;
@@ -211,14 +269,15 @@ class PokerTable {
     this.message = '';
     this.handNo++;
     this.handRunning = true;
+    this.handLog = [];
     this.board = [];
     this.pot = 0;
     this.pots = [];
     this.street = 'preflop';
     for (const p of this.players()) {
       Object.assign(p, {
-        hole: [], bet: 0, totalBet: 0, folded: false, allIn: false, inHand: p.stack > 0,
-        hasActed: false, lastActedLevel: -1, preflopRole: 'none', aggressiveThisStreet: false,
+        hole: [], bet: 0, totalBet: 0, folded: false, allIn: false, inHand: p.stack > 0 && !this.skipsHand(p),
+        hasActed: false, lastActedLevel: -1, preflopRole: 'none', aggressiveThisStreet: false, handStart: p.stack,
         lastAction: null, showCards: false, thinking: false, winner: false, winAmount: 0, handName: '', bestCards: null
       });
     }
@@ -324,7 +383,10 @@ class PokerTable {
       if (p && p.inHand && !p.folded && !p.allIn && (!p.hasActed || p.bet < this.currentBet)) {
         const legal = this.legalFor(p);
         let action;
-        if (p.isHuman) {
+        if (p.isHuman && p.sittingOut) {
+          await this.wait(350);
+          action = { type: legal.canCheck ? 'check' : 'fold', auto: true };
+        } else if (p.isHuman) {
           action = await this.askHuman(p, legal);
         } else {
           p.thinking = true;
@@ -356,6 +418,7 @@ class PokerTable {
     if (type === 'check' && !legal.canCheck) type = 'fold';
     if (type === 'raise' && !legal.canRaise) type = legal.canCheck ? 'check' : 'call';
     if (type === 'call' && legal.toCall === 0) type = 'check';
+    if (p.isHuman && !action.auto) AI.observe(this, p, type, legal);
 
     if (type === 'fold') {
       p.folded = true;
@@ -373,7 +436,7 @@ class PokerTable {
       if (this.street === 'preflop' && p.preflopRole !== 'raise') p.preflopRole = 'call';
       p.lastAction = { text: p.allIn ? 'All-in' : 'Mitgehen', cls: p.allIn ? 'allin' : 'call' };
       this.log(p.name + (p.allIn ? ' geht all-in mit ' : ' geht mit ') + fmt(a) + '.');
-      this.ui.sound('chips');
+      this.ui.sound(p.allIn ? 'allin' : 'chips');
     } else {
       let to = Math.round(action.amount);
       to = Math.max(legal.minTo, Math.min(legal.maxTo, to));
@@ -391,7 +454,7 @@ class PokerTable {
       p.lastAction = { text: p.allIn ? 'All-in' : (wasBet ? 'Setzt' : 'Erhöht'), cls: p.allIn ? 'allin' : 'raise' };
       if (p.allIn) this.log(p.name + ' geht all-in (' + fmt(to) + ')!', 'hot');
       else this.log(p.name + (wasBet ? ' setzt ' : ' erhöht auf ') + fmt(to) + '.', 'hot');
-      this.ui.sound('chips');
+      this.ui.sound(p.allIn ? 'allin' : 'chips');
     }
     p.hasActed = true;
     p.lastActedLevel = this.fullRaiseCount;
@@ -490,7 +553,7 @@ class PokerTable {
       this.pot = 0;
       this.pots = [];
       this.log(w.name + ' gewinnt ' + fmt(total) + ' Chips.', 'win');
-      this.ui.sound(w.isHuman ? 'win' : 'chips');
+      this.ui.sound(w.isHuman ? 'win' : this.humanLost() ? 'lose' : 'chips');
       this.ui.handFinished(this, [w], total);
       this.emit();
       await this.wait(1800);
@@ -538,10 +601,93 @@ class PokerTable {
     this.pot = 0;
     this.pots = [];
     const ws = [...winnersAll];
-    this.ui.sound(ws.some(w => w.isHuman) ? 'win' : 'chips');
+    this.ui.sound(ws.some(w => w.isHuman) ? 'win' : this.humanLost() ? 'lose' : 'chips');
     this.ui.handFinished(this, ws, total);
     this.emit();
     await this.wait(3200);
+  }
+}
+
+PokerTable.prototype.humanLost = function () {
+  const h = this.human();
+  return !!(h && h.inHand && !h.folded);
+};
+
+/* ---------- Sit & Go ---------- */
+class TournamentTable extends PokerTable {
+  constructor(cfg, ui, settings) {
+    const [sb, bb] = sngBlinds(0);
+    super(Object.assign({}, cfg, { tournament: true, sb, bb, min: cfg.startStack, max: cfg.startStack }), ui, settings);
+    this.level = 0;
+    this.prizes = sngPrizes(cfg);
+    this.places = [];
+    this.finished = false;
+    this.humanPlace = 0;
+    const humanSpot = Math.floor(Math.random() * cfg.seats);
+    for (let i = 0; i < cfg.seats; i++) {
+      if (i === humanSpot) continue;
+      const b = makeBot(this, this.usedNames());
+      b.stack = cfg.startStack;
+      this.seats[i] = b;
+    }
+  }
+
+  prizeFor(place) { return this.prizes[place - 1] || 0; }
+  alive() { return this.players().filter(p => p.stack > 0); }
+  handsToNextLevel() { return this.cfg.handsPerLevel - (this.handNo % this.cfg.handsPerLevel); }
+
+  async playHand() {
+    const level = Math.floor(this.handNo / this.cfg.handsPerLevel);
+    if (level > this.level) {
+      this.level = level;
+      [this.sb, this.bb] = sngBlinds(level);
+      this.log('Blinds steigen: Level ' + (level + 1) + ' – ' + fmt(this.sb) + '/' + fmt(this.bb) + '.', 'hot');
+      this.ui.sound('level');
+    }
+    return super.playHand();
+  }
+
+  async betweenHands() {
+    const busted = this.players().filter(p => p.stack <= 0 && !p.out);
+    if (busted.length) {
+      const remaining = this.alive().length;
+      busted.sort((a, b) => b.handStart - a.handStart);
+      busted.forEach((p, k) => {
+        const place = remaining + 1 + k;
+        const prize = this.prizeFor(place);
+        p.out = true;
+        this.places.push({ name: p.name, place, prize, isHuman: p.isHuman });
+        this.log(p.name + ' scheidet auf Platz ' + place + ' aus' + (prize ? ' und gewinnt ' + fmt(prize) + ' Chips' : '') + '.', 'sys');
+        if (p.isHuman) this.humanPlace = place;
+        else this.seats[this.seats.indexOf(p)] = null;
+      });
+    }
+    const alive = this.alive();
+    if (alive.length === 1) {
+      const w = alive[0];
+      w.out = true;
+      this.places.push({ name: w.name, place: 1, prize: this.prizeFor(1), isHuman: w.isHuman });
+      if (w.isHuman) this.humanPlace = 1;
+      this.log(w.name + ' gewinnt das Turnier und ' + fmt(this.prizeFor(1)) + ' Chips!', 'win');
+      this.ui.sound(w.isHuman ? 'win' : 'chips');
+      this.finished = true;
+    }
+    this.emit();
+    const me = this.human();
+    if (me && me.out && !this.humanReported) {
+      this.humanReported = true;
+      const choice = await this.askTournamentEnd();
+      if (choice === 'leave') { this.finished = true; return; }
+    } else if (this.finished && this.humanReported) {
+      await this.askTournamentEnd();
+    }
+  }
+
+  askTournamentEnd() {
+    return new Promise((resolve, reject) => {
+      this._humanReject = reject;
+      this.ui.tournamentOver(this, choice => { this._humanReject = null; resolve(choice); });
+    });
   }
 }
 

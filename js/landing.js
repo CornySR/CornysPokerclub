@@ -23,7 +23,7 @@
 
   document.querySelectorAll('.tcard').forEach(el => {
     const seats = +el.dataset.seats;
-    const occupied = seats === 2 ? 2 : seats - 1;
+    const occupied = seats === 2 || el.dataset.full ? seats : seats - 1;
     const theme = Gfx.THEMES[el.dataset.theme];
     el.style.setProperty('--felt', theme.felt);
     el.style.setProperty('--felt-dark', theme.feltDark);

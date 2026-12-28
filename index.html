@@ -6,6 +6,7 @@
   <title>Cornys Pokerclub – Texas Hold'em offline im Browser</title>
   <meta name="description" content="Cornys Pokerclub: No-Limit Texas Hold'em gegen Computergegner. Läuft komplett offline im Browser – ohne Konto, ohne Server, ohne Echtgeld.">
   <meta name="theme-color" content="#0b1410">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="css/landing.css">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230f3b2a' stroke='%23e8c877' stroke-width='4'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='34' fill='%23e8c877'%3E%E2%99%A0%3C/text%3E%3C/svg%3E">
 </head>
@@ -51,8 +52,9 @@
           <p class="eyebrow"><span class="dot"></span> No-Limit Texas Hold'em · 100 % offline</p>
           <h1>Servus am Tisch.<br><span>Die Karten sind gemischt.</span></h1>
           <p class="lead">Cornys Pokerclub ist ein vollständiges Texas-Hold'em-Spiel für den Browser. Du spielst gegen
-            Computergegner mit eigener Persönlichkeit – ohne Konto, ohne Server, ohne Werbung und ohne Echtgeld.
-            Einmal geladen, läuft alles lokal auf deinem Rechner.</p>
+            Computergegner mit eigener Persönlichkeit – an Cash-Tischen oder im Sit &amp; Go-Turnier, ohne Konto, ohne Server,
+            ohne Werbung und ohne Echtgeld. Alles läuft lokal: als heruntergeladener Ordner oder über diese Seite, die sich nach
+            dem ersten Besuch auch ohne Internet öffnet und als App installieren lässt.</p>
           <div class="hero-actions">
             <a class="btn btn-gold btn-big" href="play.html" id="start-btn">▶ Spiel starten</a>
             <a class="btn btn-ghost btn-big" href="https://github.com/CornySR/CornysPokerclub" rel="noopener">
@@ -61,7 +63,7 @@
           </div>
           <ul class="badges">
             <li>Keine Anmeldung</li>
-            <li>Keine Installation</li>
+            <li>Keine Installation nötig</li>
             <li>Nur Spielgeld</li>
             <li>Open Source (MIT)</li>
           </ul>
@@ -89,7 +91,7 @@
     <!-- KENNZAHLEN -->
     <section class="facts wrap" aria-label="Auf einen Blick">
       <div><b>6</b><span>Cash-Game-Tische</span></div>
-      <div><b>2–9</b><span>Plätze pro Tisch</span></div>
+      <div><b>3</b><span>Sit &amp; Go-Turniere</span></div>
       <div><b>6</b><span>Gegnertypen</span></div>
       <div><b>10.000</b><span>Start-Chips</span></div>
       <div><b>0</b><span>Server &amp; Tracker</span></div>
@@ -107,12 +109,12 @@
         <article class="feature">
           <svg viewBox="0 0 48 48" class="f-icon" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="3"/><path d="M10 38 L38 10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M15 21a13 13 0 0 1 18 0M19 26a7 7 0 0 1 10 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="32" r="2.6" fill="currentColor"/></svg>
           <h3>Komplett offline</h3>
-          <p>Keine externen Bibliotheken, Schriften oder Bilder. Ordner öffnen, Datei doppelklicken, losspielen – auch im Zug oder im Funkloch.</p>
+          <p>Keine externen Bibliotheken, Schriften oder Bilder. Ordner öffnen, Datei doppelklicken, losspielen – oder diese Seite einmal laden: Danach startet sie auch im Zug oder im Funkloch.</p>
         </article>
         <article class="feature">
           <svg viewBox="0 0 48 48" class="f-icon" aria-hidden="true"><rect x="9" y="12" width="30" height="26" rx="8" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="18" cy="25" r="3" fill="currentColor"/><circle cx="30" cy="25" r="3" fill="currentColor"/><path d="M24 12V6M18 32h12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="5" r="2.5" fill="currentColor"/></svg>
           <h3>Gegner mit Charakter</h3>
-          <p>Vom vorsichtigen Fels bis zum Draufgänger: Jeder Bot rechnet Gewinnchancen und Pot-Odds und blufft, wie es zu seinem Typ passt.</p>
+          <p>Vom vorsichtigen Fels bis zum Draufgänger: Jeder Bot rechnet Gewinnchancen und Pot-Odds, blufft passend zu seinem Typ und merkt sich, wie du spielst.</p>
         </article>
         <article class="feature">
           <svg viewBox="0 0 48 48" class="f-icon" aria-hidden="true"><ellipse cx="24" cy="34" rx="15" ry="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M9 34v-6c0 2.8 6.7 5 15 5s15-2.2 15-5v6M9 28v-6c0 2.8 6.7 5 15 5s15-2.2 15-5v6" fill="none" stroke="currentColor" stroke-width="3"/><ellipse cx="24" cy="16" rx="15" ry="5" fill="none" stroke="currentColor" stroke-width="3"/></svg>
@@ -122,7 +124,27 @@
         <article class="feature">
           <svg viewBox="0 0 48 48" class="f-icon" aria-hidden="true"><path d="M8 40V24M18 40V14M28 40V20M38 40V8" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
           <h3>Dein Fortschritt bleibt</h3>
-          <p>Kontostand, gespielte Hände, größter Pot und beste Hand werden lokal im Browser gespeichert. Pleite? In der Lobby gibt's Gratis-Chips.</p>
+          <p>Kontostand, Statistik, Bilanz der Sitzung, Sit &amp; Go-Ergebnisse und deine letzten 60 Hände samt Verlauf werden lokal im Browser gespeichert – auch über Neuladen hinweg.</p>
+        </article>
+        <article class="feature">
+          <svg viewBox="0 0 48 48" class="f-icon" aria-hidden="true"><path d="M14 8h20v8a10 10 0 0 1-20 0zM14 11H7a7 7 0 0 0 7 9M34 11h7a7 7 0 0 1-7 9M24 26v8M16 40h16M19 34h10" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>
+          <h3>Sit &amp; Go-Turniere</h3>
+          <p>Drei Turniere für 2, 6 oder 9 Spieler: Turnierchips statt Konto, steigende Blinds, kein Nachkaufen. Gespielt wird bis zum Sieger, die besten Plätze teilen sich die Buy-ins.</p>
+        </article>
+        <article class="feature">
+          <svg viewBox="0 0 48 48" class="f-icon" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-width="3"/><path d="M19 16v16M29 16v16" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
+          <h3>Aussetzen &amp; Pause</h3>
+          <p>Kurz weg? Am Cash-Tisch setzt du aus, ohne Karten und ohne Blinds, und behältst deinen Platz. Im Turnier laufen deine Blinds weiter. „Pause“ hält den ganzen Tisch an.</p>
+        </article>
+        <article class="feature">
+          <svg viewBox="0 0 48 48" class="f-icon" aria-hidden="true"><rect x="14" y="4" width="20" height="40" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M21 38h6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+          <h3>Auch am Handy</h3>
+          <p>Im Hochformat bekommt der Tisch ein eigenes, hohes Layout mit großen Knöpfen. Über GitHub Pages lässt sich das Spiel als App auf den Startbildschirm legen.</p>
+        </article>
+        <article class="feature">
+          <svg viewBox="0 0 48 48" class="f-icon" aria-hidden="true"><circle cx="24" cy="24" r="18" fill="none" stroke="currentColor" stroke-width="3"/><path d="M24 24V12M24 24l8 6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+          <h3>Chips nach klaren Regeln</h3>
+          <p>Reicht dein Konto nicht mehr für das Mindest-Buy-in des Tisches oder Turniers, das du spielen willst, und liegt es unter 5.000, füllen Gratis-Chips es auf 5.000 auf – in der Lobby oder direkt im Pleite-Dialog am Tisch.</p>
         </article>
       </div>
     </section>
@@ -134,7 +156,8 @@
           <p class="kicker">Sechs Tische, sechs Stimmungen</p>
           <h2>Von der Anfängerbucht bis zum Kristallsaal</h2>
           <p>Alle Tische spielen No-Limit Texas Hold'em als Cash Game. Fang klein an und arbeite dich mit deinem Spielgeld
-            nach oben – höhere Tische öffnen sich, sobald dein Konto das Buy-in hergibt.</p>
+            nach oben – höhere Tische öffnen sich, sobald dein Konto das Buy-in hergibt. Gratis-Chips bringen dich höchstens
+            auf 5.000, den Kristallsaal musst du dir erspielen.</p>
         </div>
         <div class="tables">
           <article class="tcard" data-seats="6" data-theme="gruen">
@@ -186,6 +209,37 @@
             </div>
           </article>
         </div>
+        <div class="section-head sng-head">
+          <h2>Sit &amp; Go-Turniere</h2>
+          <p>Getrennt von den Cash-Tischen: Das Buy-in kommt von deinem Konto, gespielt wird mit Turnierchips. Die Blinds
+            steigen alle paar Hände, wer keine Chips mehr hat, scheidet aus – bis einer alles hat.</p>
+        </div>
+        <div class="tables">
+          <article class="tcard" data-full="1" data-seats="2" data-theme="rot">
+            <div class="tcard-art"></div>
+            <div class="tcard-body">
+              <h3>Heads-up-Turnier <span class="lv lv-sng">Sit &amp; Go</span></h3>
+              <p class="tag">Du gegen einen – der Sieger nimmt alles</p>
+              <dl><div><dt>Buy-in</dt><dd>500</dd></div><div><dt>Preise</dt><dd>1.000</dd></div><div><dt>Spieler</dt><dd>2</dd></div></dl>
+            </div>
+          </article>
+          <article class="tcard" data-full="1" data-seats="6" data-theme="petrol">
+            <div class="tcard-art"></div>
+            <div class="tcard-body">
+              <h3>Feierabend-Turnier <span class="lv lv-sng">Sit &amp; Go</span></h3>
+              <p class="tag">1.500 Startchips, Blinds steigen alle 6 Hände</p>
+              <dl><div><dt>Buy-in</dt><dd>1.000</dd></div><div><dt>Preise</dt><dd>3.900 / 2.100</dd></div><div><dt>Spieler</dt><dd>6</dd></div></dl>
+            </div>
+          </article>
+          <article class="tcard" data-full="1" data-seats="9" data-theme="blau">
+            <div class="tcard-art"></div>
+            <div class="tcard-body">
+              <h3>Großes Rheinturnier <span class="lv lv-sng">Sit &amp; Go</span></h3>
+              <p class="tag">2.000 Startchips, Blinds steigen alle 7 Hände</p>
+              <dl><div><dt>Buy-in</dt><dd>2.500</dd></div><div><dt>Preise</dt><dd>11.250 / 6.750 / 4.500</dd></div><div><dt>Spieler</dt><dd>9</dd></div></dl>
+            </div>
+          </article>
+        </div>
         <p class="note">Du startest mit 10.000 Chips Spielgeld. Gespielt wird ausschließlich um Spielgeld – es gibt nichts zu kaufen und nichts auszuzahlen.</p>
       </div>
     </section>
@@ -197,7 +251,10 @@
         <h2>Zwielichtige Gestalten am Tisch</h2>
         <p>Jeder Computergegner bekommt einen von sechs Spielertypen. Vor dem Flop entscheiden die Bots nach Starthand,
           Position und Erhöhungen, danach nach simulierter Gewinnchance gegen die wahrscheinlichen Hände ihrer Gegner und
-          nach den Pot-Odds. Dazu kommen gelegentliche Bluffs und Slowplays – je nach Typ mal mehr, mal weniger.</p>
+          nach den Pot-Odds. Dazu kommen gelegentliche Bluffs und Slowplays – je nach Typ mal mehr, mal weniger.
+          Außerdem merken sich die Bots während einer Sitzung, wie oft du passt, mitgehst oder erhöhst, und passen sich
+          leicht an: Wer oft aufgibt, wird öfter angeblufft, wer viel erhöht, wird öfter bezahlt. Deine verdeckten Karten
+          sehen sie dabei nie, und schlagbar bleiben sie auch.</p>
       </div>
       <div class="bots">
         <article class="bot" data-seed="771" data-style="fels">
@@ -242,7 +299,10 @@
         <div class="section-head">
           <p class="kicker">Kein Internet? Kein Problem.</p>
           <h2>So spielst du offline</h2>
-          <p>Das ganze Spiel besteht aus ein paar lokalen Dateien. Einmal heruntergeladen, brauchst du nie wieder eine Verbindung.</p>
+          <p>Das ganze Spiel besteht aus ein paar lokalen Dateien. Einmal heruntergeladen, brauchst du nie wieder eine Verbindung.
+            Und wer lieber diese Seite nutzt: Nach dem ersten Besuch speichert der Browser alle Dateien, danach laden Startseite
+            und Spiel auch ohne Internet.</p>
+          <p class="install-row"><button class="btn btn-gold" type="button" data-install hidden>Als App installieren</button></p>
         </div>
         <ol class="steps">
           <li>
@@ -263,6 +323,7 @@
             <p>Läuft in Chrome, Edge und Firefox. Wer lieber einen lokalen Server nutzt, startet ihn im Ordner – auch das ohne Internet:</p>
             <pre><code>python3 -m http.server 8080</code></pre>
             <p class="small">… und öffnet <code>http://localhost:8080/play.html</code>.</p>
+            <p class="small">Am Handy: diese Seite im Browser öffnen und über „Zum Startbildschirm hinzufügen“ bzw. „App installieren“ ablegen.</p>
           </li>
         </ol>
 
@@ -274,8 +335,10 @@
             <li><kbd>R</kbd> Setzen / Erhöhen</li>
             <li><kbd>↑</kbd><kbd>↓</kbd> Einsatz ändern</li>
           </ul>
-          <p>Dazu Vorab-Aktionen (Check/Passen, Check, Jeden Einsatz mitgehen), „Aufstocken“ zwischen den Händen und Einstellungen
-            für Name, Spieltempo, Sound, vierfarbiges Deck und Handstärke-Anzeige.</p>
+          <p>Am Handy reichen große Knöpfe zum Antippen. Dazu Vorab-Aktionen (Check/Passen, Check, Jeden Einsatz mitgehen),
+            „Aufstocken“ (wird vor der nächsten Hand gutgeschrieben, höchstens bis zum Tisch-Maximum), „Aussetzen“, „Pause“,
+            Statistik mit Handverlauf und Einstellungen für Name, Spieltempo, Sound mit Lautstärke, Erinnerungston, wenn du am Zug bist,
+            vierfarbiges Deck, Handstärke-Anzeige und Spielertyp der Gegner.</p>
         </div>
       </div>
     </section>
@@ -304,5 +367,6 @@
   <script src="js/cards.js"></script>
   <script src="js/graphics.js"></script>
   <script src="js/landing.js"></script>
+  <script src="js/pwa.js"></script>
 </body>
 </html>

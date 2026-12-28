@@ -10,8 +10,9 @@ vm.createContext(ctx);
 for (const f of ['cards.js', 'ai.js', 'game.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
 }
-vm.runInContext('this.Cards = Cards; this.AI = AI; this.PokerTable = PokerTable; this.TABLES = TABLES; this.Abort = Abort;', ctx);
-const { Cards, PokerTable, TABLES } = ctx;
+vm.runInContext('this.Cards = Cards; this.AI = AI; this.PokerTable = PokerTable; this.TABLES = TABLES; this.Abort = Abort;' +
+  'this.TournamentTable = TournamentTable; this.TOURNAMENTS = TOURNAMENTS; this.sngPrizes = sngPrizes;', ctx);
+const { Cards, PokerTable, TABLES, TournamentTable, TOURNAMENTS, sngPrizes } = ctx;
 
 // Handbewertung stichprobenartig prüfen
 const C = (r, s) => (r - 2) * 4 + s;
@@ -46,7 +47,7 @@ console.log('Equity AA vs. zufällig:', eqAA.toFixed(3), '(erwartet ~0.85)');
 
 const HANDS = +process.argv[2] || 3000;
 const stats = { fold: 0, check: 0, call: 0, raise: 0 };
-let handsDone = 0, showdowns = 0, sidePotShowdowns = 0, errors = 0;
+let handsDone = 0, showdowns = 0, sidePotShowdowns = 0, errors = 0, topUps = 0, cappedTopUps = 0, sitOutHands = 0;
 
 function makeUI(table) {
   return {
@@ -61,7 +62,9 @@ function makeUI(table) {
       else a = { type: 'raise', amount: legal.minTo + Math.random() * (legal.maxTo - legal.minTo) };
       cb(a);
     },
-    askRebuy(t, cb) { t.human().stack += t.cfg.max; cb('rebuy'); }
+    askRebuy(t, cb) { t.human().stack += t.cfg.max; cb('rebuy'); },
+    refund(t, amount) { t.refunded = (t.refunded || 0) + amount; cappedTopUps++; },
+    tournamentOver(t, cb) { cb('watch'); }
   };
 }
 
@@ -75,10 +78,22 @@ async function runTable(cfg, hands) {
   t.computePots = () => { const p = origPots(); if (t.street === 'showdown' && p.length > 1) sidePotShowdowns++; return p; };
   const origApply = t.apply.bind(t);
   t.apply = (p, a, legal) => { stats[a.type] = (stats[a.type] || 0) + 1; return origApply(p, a, legal); };
+  const origTopUp = t.applyTopUp.bind(t);
+  t.applyTopUp = me => {
+    const was = me.stack;
+    origTopUp(me);
+    topUps++;
+    if (me.stack > was && me.stack > cfg.max) { console.error('Aufstocken über Tisch-Maximum', cfg.name, was, me.stack); errors++; }
+  };
+  const me = t.human();
   for (let h = 0; h < hands; h++) {
-    const before = t.players().reduce((s, p) => s + p.stack, 0);
+    if (Math.random() < 0.04) me.sittingOut = !me.sittingOut;
+    if (Math.random() < 0.08) t.pendingTopUp += Math.round(Math.random() * cfg.max / cfg.sb) * cfg.sb;
+    t.refunded = 0;
+    const before = t.players().reduce((s, p) => s + p.stack, 0) + t.pendingTopUp;
     await t.playHand();
-    const after = t.players().reduce((s, p) => s + p.stack, 0);
+    if (me.sittingOut && !me.inHand) sitOutHands++;
+    const after = t.players().reduce((s, p) => s + p.stack, 0) + t.pendingTopUp + t.refunded;
     if (before !== after) { console.error('Chipfehler an', cfg.name, 'Hand', t.handNo, before, after); errors++; break; }
     if (t.players().some(p => p.stack < 0 || !Number.isInteger(p.stack))) { console.error('Ungültiger Stack', t.players().map(p => p.stack)); errors++; break; }
     handsDone++;
@@ -86,10 +101,48 @@ async function runTable(cfg, hands) {
   }
 }
 
+/* Sit & Go bis zum Sieger: Chipsumme bleibt konstant, Plätze 1..n vollständig, Preise = alle Buy-ins */
+const sng = { played: 0, hands: 0, humanWins: 0, maxHands: 0 };
+async function runTournament(cfg) {
+  const t = new TournamentTable(cfg, null, { speedFactor: () => 0 });
+  t.ui = makeUI(t);
+  t.wait = async () => { if (t.destroyed) throw new ctx.Abort(); };
+  t.sitHuman('Corny', cfg.startStack, 1);
+  const total = cfg.seats * cfg.startStack;
+  let n = 0;
+  while (!t.finished && n < 3000) {
+    const me = t.human();
+    if (!me.out && Math.random() < 0.05) me.sittingOut = !me.sittingOut;
+    await t.playHand();
+    n++;
+    const sum = t.players().reduce((s, p) => s + p.stack, 0);
+    if (sum !== total) { console.error('Turnier-Chipfehler', cfg.name, 'Hand', t.handNo, sum, '≠', total); errors++; return; }
+    if (t.players().some(p => p.stack < 0 || !Number.isInteger(p.stack))) { console.error('Ungültiger Turnier-Stack'); errors++; return; }
+    await t.betweenHands();
+  }
+  const places = t.places.map(p => p.place).sort((a, b) => a - b).join(',');
+  const want = Array.from({ length: cfg.seats }, (_, i) => i + 1).join(',');
+  const paid = t.places.reduce((s, p) => s + p.prize, 0);
+  const winner = t.places.find(p => p.place === 1);
+  const winnerSeat = t.players().find(p => p.name === winner.name);
+  if (!t.finished || places !== want) { console.error('Turnier unvollständig', cfg.name, places); errors++; return; }
+  if (paid !== cfg.buyIn * cfg.seats || sngPrizes(cfg).reduce((s, x) => s + x, 0) !== paid) { console.error('Preisgeld falsch', cfg.name, paid); errors++; return; }
+  if (!winnerSeat || winnerSeat.stack !== total) { console.error('Sieger hat nicht alle Chips', cfg.name); errors++; return; }
+  sng.played++;
+  sng.hands += n;
+  sng.maxHands = Math.max(sng.maxHands, n);
+  if (winner.isHuman) sng.humanWins++;
+}
+
 (async () => {
   const per = Math.ceil(HANDS / TABLES.length);
   for (const cfg of TABLES) await runTable(cfg, per);
   console.log("Hände:", handsDone, "Showdowns:", showdowns, "davon mit Nebenpots:", sidePotShowdowns, "Fehler:", errors);
+  console.log('Aufstocken angewendet:', topUps, 'davon gekappt:', cappedTopUps, '· Hände ausgesetzt:', sitOutHands);
+  const SNGS = Math.max(3, Math.round(HANDS / 200));
+  for (let k = 0; k < SNGS; k++) for (const cfg of TOURNAMENTS) await runTournament(cfg);
+  console.log('Sit & Go bis zum Sieger:', sng.played, 'Turniere, Ø', sng.played ? Math.round(sng.hands / sng.played) : 0, 'Hände (max.', sng.maxHands + '),',
+    'Zufalls-Corny gewinnt', sng.humanWins, '· Fehler:', errors);
   console.log('Aktionen:', JSON.stringify(stats));
   process.exit(errors ? 1 : 0);
 })();

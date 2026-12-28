@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cornys Pokerclub – Texas Hold'em offline</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230f3b2a' stroke='%23e8c877' stroke-width='4'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='34' fill='%23e8c877'%3E%E2%99%A0%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+  <!-- Gemeinsame SVG-Bausteine: Farbsymbole, Kartenrückseite, Verläufe -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="suit-h" viewBox="0 0 100 100"><path d="M50 90 C 22 68, 4 50, 4 30 C 4 13, 17 4, 30 4 C 40 4, 47 10, 50 19 C 53 10, 60 4, 70 4 C 83 4, 96 13, 96 30 C 96 50, 78 68, 50 90 Z"/></symbol>
+      <symbol id="suit-d" viewBox="0 0 100 100"><path d="M50 2 L 86 50 L 50 98 L 14 50 Z"/></symbol>
+      <symbol id="suit-s" viewBox="0 0 100 100"><path d="M50 4 C 36 26, 6 40, 6 62 C 6 76, 17 84, 29 84 C 38 84, 44 80, 47 74 C 46 84, 42 92, 33 97 L 67 97 C 58 92, 54 84, 53 74 C 56 80, 62 84, 71 84 C 83 84, 94 76, 94 62 C 94 40, 64 26, 50 4 Z"/></symbol>
+      <symbol id="suit-c" viewBox="0 0 100 100"><circle cx="50" cy="27" r="20"/><circle cx="26" cy="58" r="20"/><circle cx="74" cy="58" r="20"/><path d="M46 52 C 46 76, 40 88, 31 97 L 69 97 C 60 88, 54 76, 54 52 Z"/><circle cx="50" cy="52" r="10"/></symbol>
+      <linearGradient id="cardFaceGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f1ece1"/></linearGradient>
+      <pattern id="backPattern" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="12" height="12" fill="#8e1328"/>
+        <rect width="6" height="6" fill="#a3182f"/>
+        <rect x="6" y="6" width="6" height="6" fill="#a3182f"/>
+        <circle cx="6" cy="6" r="1.4" fill="#e8c877" opacity=".7"/>
+      </pattern>
+    </defs>
+  </svg>
+
+  <div id="app">
+    <header class="topbar">
+      <a class="brand" href="#" id="brand-link"><span id="brand-logo"></span><span class="brand-text">Cornys <b>Pokerclub</b></span></a>
+      <div class="topbar-right">
+        <div class="bankroll" title="Deine Chips auf dem Konto (Spielgeld)"><span class="chip-icon" id="bankroll-chip"></span><span id="bankroll">0</span></div>
+        <button class="icon-btn" id="btn-help" title="Regeln & Handrangfolge">?</button>
+        <button class="icon-btn" id="btn-settings" title="Einstellungen">⚙</button>
+      </div>
+    </header>
+
+    <!-- LOBBY -->
+    <main id="lobby" class="view">
+      <section class="hero">
+        <div class="hero-text">
+          <h1>Servus, <span id="hero-name">Corny</span>!</h1>
+          <p>Texas Hold'em No-Limit gegen schlaue Computergegner. Komplett offline – nur du, die Karten und ein paar zwielichtige Gestalten am Tisch.</p>
+          <div class="hero-actions">
+            <button class="btn btn-gold" id="btn-quick">▶ Schnellstart</button>
+            <button class="btn btn-ghost" id="btn-free" hidden>Gratis-Chips holen</button>
+          </div>
+          <div class="stats" id="stats"></div>
+        </div>
+        <div class="hero-art" id="hero-art"></div>
+      </section>
+
+      <section class="lobby-list">
+        <div class="lobby-head">
+          <h2>Cash-Game-Tische</h2>
+          <div class="filters" id="filters">
+            <button class="filter active" data-f="alle">Alle</button>
+            <button class="filter" data-f="niedrig">Niedrig</button>
+            <button class="filter" data-f="mittel">Mittel</button>
+            <button class="filter" data-f="hoch">Hoch</button>
+          </div>
+        </div>
+        <div class="table-list" role="table">
+          <div class="tl-row tl-header" role="row">
+            <span></span><span>Tisch</span><span>Spiel</span><span>Blinds</span><span>Buy-in</span><span>Spieler</span><span>Ø Pot</span><span></span>
+          </div>
+          <div id="table-rows"></div>
+        </div>
+        <p class="footnote">Gespielt wird ausschließlich mit Spielgeld. Dein Kontostand wird lokal in diesem Browser gespeichert.</p>
+      </section>
+    </main>
+
+    <!-- TISCH -->
+    <main id="table-view" class="view" hidden>
+      <div class="table-top">
+        <button class="btn btn-small btn-ghost" id="btn-leave">← Lobby</button>
+        <div class="table-title" id="table-title"></div>
+        <div class="table-top-right">
+          <button class="btn btn-small btn-ghost" id="btn-topup">Aufstocken</button>
+          <button class="btn btn-small btn-ghost" id="btn-log-toggle">Verlauf</button>
+        </div>
+      </div>
+      <div class="table-main">
+        <div class="stage-wrap" id="stage-wrap">
+          <div class="stage" id="stage">
+            <div class="rail"><div class="felt" id="felt"><div class="felt-line"></div><div class="felt-mark" id="felt-mark"></div></div></div>
+            <div class="center">
+              <div class="pot" id="pot"></div>
+              <div class="board" id="board"></div>
+              <div class="table-msg" id="table-msg"></div>
+            </div>
+            <div id="seats"></div>
+            <div id="bets"></div>
+            <div class="dealer-btn" id="dealer-btn">D</div>
+            <div id="fx"></div>
+          </div>
+        </div>
+        <aside class="log-panel" id="log-panel">
+          <h3>Handverlauf</h3>
+          <div class="log" id="log"></div>
+        </aside>
+      </div>
+      <div class="action-bar" id="action-bar">
+        <div class="hand-info" id="hand-info"></div>
+        <div class="actions" id="actions">
+          <div class="pre-actions" id="pre-actions">
+            <label><input type="checkbox" id="pre-checkfold"> Check/Passen</label>
+            <label><input type="checkbox" id="pre-check"> Check</label>
+            <label><input type="checkbox" id="pre-call"> Jeden Einsatz mitgehen</label>
+          </div>
+          <div class="live-actions" id="live-actions" hidden>
+            <div class="raise-box" id="raise-box">
+              <div class="presets">
+                <button data-p="min">Min</button><button data-p="0.5">½ Pot</button><button data-p="0.75">¾ Pot</button><button data-p="1">Pot</button><button data-p="max">All-in</button>
+              </div>
+              <div class="slider-row">
+                <button class="step" id="raise-minus">−</button>
+                <input type="range" id="raise-slider">
+                <button class="step" id="raise-plus">+</button>
+                <input type="number" id="raise-input" inputmode="numeric">
+              </div>
+            </div>
+            <div class="main-buttons">
+              <button class="btn act act-fold" id="act-fold">Passen <kbd>F</kbd></button>
+              <button class="btn act act-call" id="act-call">Checken <kbd>C</kbd></button>
+              <button class="btn act act-raise" id="act-raise">Erhöhen <kbd>R</kbd></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Dialoge -->
+  <div class="modal-back" id="modal-back" hidden>
+    <div class="modal" id="modal" role="dialog" aria-modal="true"></div>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="js/cards.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/graphics.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

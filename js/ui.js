@@ -91,7 +91,8 @@ const TableUI = {
     if (changed && this.table) this.render(this.table);
     if (!wrap || !wrap.clientWidth) return;
     const s = Math.min(wrap.clientWidth / L.W, wrap.clientHeight / L.H);
-    $('stage').style.transform = `translate(-50%, -50%) scale(${Math.max(0.3, s)})`;
+    const fitted = Math.max(0.18, s);
+    $('stage').style.transform = `translate(-50%, -50%) scale(${fitted})`;
   },
 
   seatGeom(table, i) {
@@ -134,13 +135,37 @@ const TableUI = {
       info = '<b>' + t.cfg.name + '</b> · Blinds ' + fmt(t.sb) + '/' + fmt(t.bb);
     }
     if (t.cfg.campaign) {
+      const stand = this.campaignStanding(t);
       info += ' · Story-Konto <b>' + fmt(Campaign.data.bankroll) + '</b>';
-      html += '<small class="session-net">Kampagne</small>';
+      if (stand) info += ' · ' + stand.short + (stand.goal ? ' · ' + stand.goal : '');
+      html += '<small class="session-net' + (stand && stand.net > 0 ? ' pos' : stand && stand.net < 0 ? ' neg' : '') + '">Kampagne' + (stand ? ' · ' + stand.short : '') + '</small>';
     } else {
       info += ' · Sitzung <span class="' + (net > 0 ? 'pos' : net < 0 ? 'neg' : '') + '">' + signed(net) + '</span>';
       html += '<small class="session-net ' + (net > 0 ? 'pos' : net < 0 ? 'neg' : '') + '">Sitzung ' + signed(net) + '</small>';
     }
     $('table-title').innerHTML = html;
+    $('table-info').innerHTML = info;
+  },
+
+  campaignStanding(t) {
+    const st = Campaign.station(t.cfg.campaignStation);
+    if (!st) return null;
+    if (t.cfg.tournament) {
+      const me = t.human();
+      const place = t.humanPlace ? 'Platz ' + t.humanPlace : (me && me.out ? 'ausgeschieden' : 'noch im Turnier');
+      return { net: 0, short: place, goal: st.goal };
+    }
+    const me = t.human();
+    const sitting = Campaign.sitting;
+    if (!me || !sitting) return { net: 0, short: st.goal };
+    const held = me.stack + (me.bet || 0) + (t.pendingTopUp || 0);
+    const sessionNet = held - sitting.invested;
+    const need = st.id === 'bucht' ? 80 : st.id === 'kneipe' ? 300 : 1;
+    const left = Math.max(0, need - sessionNet);
+    const goalShort = st.id === 'hirsch'
+      ? (sessionNet > 0 ? 'Sitzung im Plus' : 'Sitzung noch nicht im Plus') + ' · Story-Konto ' + fmt(Campaign.data.bankroll + held) + '/20.000'
+      : (left > 0 ? 'noch ' + fmt(left) : 'Ziel erreicht, aufstehen');
+    return { net: sessionNet, short: 'Sitzung ' + signed(sessionNet) + ' · ' + goalShort, goal: st.goal };
   },
 
   updateTitleBar() {

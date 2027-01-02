@@ -62,7 +62,7 @@ fragt vorher nach und setzt das Konto auf 10.000.
 
 ## Kampagne: Die Clubkarte
 
-In der Lobby öffnet **Kampagne** eine Einzelspielergeschichte mit sechs Stationen. Gespielt wird mit einem eigenen Story-Konto, getrennt vom freien Konto. Die nächste Station öffnet sich erst, wenn der Auftrag erfüllt ist. Am Ende steht eine Einladungsrunde um die Clubkarte. Fortschritt und Story-Konto bleiben lokal im Browser. Das freie Spiel, das freie Konto und die freie Statistik bleiben daneben unverändert.
+In der Lobby öffnet **Kampagne** eine Einzelspielergeschichte mit sechs Stationen. Gespielt wird mit einem eigenen Story-Konto, getrennt vom freien Konto. Die nächste Station öffnet sich erst, wenn der Auftrag erfüllt ist. Am Tisch stehen Stationsziel und Stand der Sitzung. Am Ende steht eine Einladungsrunde um die Clubkarte. Fortschritt, Story-Konto und die letzten 20 Kampagnenhände bleiben lokal im Browser. Das freie Spiel, das freie Konto, die freie Statistik und der freie Handverlauf bleiben daneben unverändert. Wer eine Kampagnen-Cash-Sitzung neu lädt, steht damit auf: die Chips gehen aufs Story-Konto, und ein schon erreichtes Sitzungsziel zählt.
 
 ## Sit & Go-Turniere
 

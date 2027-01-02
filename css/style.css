@@ -190,7 +190,6 @@ button { font: inherit; cursor: pointer; }
 
 .center { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 10px; z-index: 2; }
 .table-info { display: none; color: var(--muted); font-size: 13px; font-weight: 600; text-align: center; padding: 0 8px 4px; white-space: normal; overflow: hidden; }
-.table-info.has-goal { display: block; background: rgba(0, 0, 0, .28); margin: 0 12px 4px; border-radius: 8px; padding: 4px 8px; }
 .table-info b { color: var(--text); }
 .table-info .pos { color: #6dff9f; }
 .table-info .neg { color: #ff8a93; }

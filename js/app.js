@@ -746,19 +746,12 @@ const App = {
 
   sessionNet() { return this.session.cash + this.session.sng; },
 
-  sessionGoalText() {
+  sessionGoalShort() {
     const g = this.sessionGoal;
     const net = this.sessionNet();
     if (!g.plus && !g.minus) return '';
-    const bits = [];
-    if (g.plus) bits.push(net >= g.plus ? 'Plusziel erreicht' : 'noch ' + fmt(g.plus - net) + ' bis +' + fmt(g.plus));
-    if (g.minus) bits.push(net <= -g.minus ? 'Verlustgrenze erreicht' : 'noch ' + fmt(net + g.minus) + ' bis −' + fmt(g.minus));
-    return bits.join(' · ');
-  },
-
-  sessionGoalShort() {
-    const g = this.sessionGoal;
-    if (!g.plus && !g.minus) return '';
+    if (g.plus && net >= g.plus) return 'Ziel +' + fmt(g.plus) + ' erreicht';
+    if (g.minus && net <= -g.minus) return 'Grenze −' + fmt(g.minus) + ' erreicht';
     const bits = [];
     if (g.plus) bits.push('+' + fmt(g.plus));
     if (g.minus) bits.push('−' + fmt(g.minus));

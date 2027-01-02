@@ -142,16 +142,12 @@ const TableUI = {
       html += '<small class="session-net' + (stand && stand.net > 0 ? ' pos' : stand && stand.net < 0 ? ' neg' : '') + '">Kampagne' + (stand ? ' · ' + stand.short : '') + '</small>';
     } else {
       info += ' · Sitzung <span class="' + (net > 0 ? 'pos' : net < 0 ? 'neg' : '') + '">' + signed(net) + '</span>';
-      const goal = App.sessionGoalText();
-      if (goal) info += ' · ' + goal;
       const goalShort = App.sessionGoalShort();
+      if (goalShort) info += ' · ' + goalShort;
       html += '<small class="session-net ' + (net > 0 ? 'pos' : net < 0 ? 'neg' : '') + '">Sitzung ' + signed(net) + (goalShort ? ' · ' + goalShort : '') + '</small>';
-      $('table-info').classList.toggle('has-goal', !!goal);
     }
     $('table-title').innerHTML = html;
     $('table-info').innerHTML = info;
-    if (t.cfg.campaign) $('table-info').classList.remove('has-goal');
-    this.fit();
   },
 
   campaignStanding(t) {

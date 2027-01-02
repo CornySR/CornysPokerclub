@@ -2,6 +2,8 @@
 /* Einzelspielerkampagne „Die Clubkarte“. Eigenes Story-Konto, getrennt vom freien Spiel. */
 
 const CAMPAIGN_KEY = 'cornysPokerclub.campaign.v1';
+const CAMPAIGN_HISTORY_KEY = 'cornysPokerclub.campaign.history.v1';
+const CAMPAIGN_HISTORY_MAX = 20;
 const CAMPAIGN_START = 10000;
 
 const CAMPAIGN_CAST = {
@@ -68,7 +70,7 @@ const CAMPAIGN_STATIONS = [
     kind: 'cash', tableId: 'hirsch', cast: ['martha'],
     goal: 'Bring das Story-Konto auf mindestens 20.000 Chips und verlasse eine Sitzung am Hirsch mit Gewinn.',
     learn: 'Nur so viel mitnehmen, dass ein verlorener Stack das Konto nicht leert.',
-    open: 'Martha Lenz spielt ausgewogen. Der Kristallsaal öffnet sich erst bei 20.000 Chips, und die Sitzung muss im Plus enden.',
+    open: 'Martha Lenz spielt ausgewogen. Die Einladungsrunde öffnet sich erst bei 20.000 Chips auf dem Story-Konto, und die Sitzung muss im Plus enden.',
     done: '20.000 Chips und eine gewonnene Sitzung. Lenz Ward wartet in der Einladungsrunde.',
     miss: 'Noch nicht. Es braucht 20.000 Chips auf dem Story-Konto und eine Sitzung am Hirsch, die mehr zurückbringt, als du hineingesteckt hast.'
   },
@@ -77,7 +79,7 @@ const CAMPAIGN_STATIONS = [
     kind: 'sng', tournamentId: 'kampagne-einladung', cast: ['lenz', 'raimund', 'nika', 'severin', 'martha'],
     goal: 'Gewinne die Einladungsrunde. Lenz Ward sitzt mit am Tisch.',
     learn: 'Das Gelernte an einem Tisch zusammenhalten.',
-    open: 'Lenz Ward hält die Clubkarte. Sechs Spieler, steigende Blinds, kein Nachkaufen. Nur der Sieg zählt.',
+    open: 'Lenz Ward hält die Clubkarte. Sechs Spieler, steigende Blinds, kein Nachkaufen. Nur der Sieg zählt. Tilda Kruse sitzt nicht mit am Tisch, sie bleibt in der Anfängerbucht. Neben Lenz sitzen Raimund Pell, Nika Holm, Severin Acht und Martha Lenz.',
     done: 'Die Karte trägt jetzt deinen Namen. Der Club bleibt offen, und die Kampagne lässt sich neu beginnen.',
     miss: 'Noch nicht. Die Clubkarte gibt es nur für den Sieg in der Einladungsrunde.'
   }
@@ -87,6 +89,7 @@ const Campaign = {
   data: null,
   view: false,
   sitting: null,
+  history: [],
 
   blank() {
     return {
@@ -117,11 +120,49 @@ const Campaign = {
       if (raw.atTable > 0) {
         d.bankroll += raw.atTable;
         this.returnedChips = raw.atTable;
+        const sitting = raw.sitting;
+        if (sitting && sitting.id && typeof sitting.invested === 'number') {
+          this.returnedSitting = { id: sitting.id, invested: sitting.invested, back: raw.atTable };
+        }
       }
       if (raw.inTournament) this.abandoned = raw.inTournament;
     }
     this.data = d;
+    this.loadHistory();
+    this.settleReturnedSitting();
     this.save();
+  },
+
+  loadHistory() {
+    let raw = [];
+    try { raw = JSON.parse(localStorage.getItem(CAMPAIGN_HISTORY_KEY) || '[]'); } catch (e) { raw = []; }
+    this.history = Array.isArray(raw) ? raw.slice(0, CAMPAIGN_HISTORY_MAX) : [];
+  },
+
+  saveHistory() {
+    try { localStorage.setItem(CAMPAIGN_HISTORY_KEY, JSON.stringify(this.history)); } catch (e) { /* Speichern nicht möglich */ }
+  },
+
+  recordHand(entry) {
+    this.history.unshift(entry);
+    if (this.history.length > CAMPAIGN_HISTORY_MAX) this.history.length = CAMPAIGN_HISTORY_MAX;
+    this.saveHistory();
+  },
+
+  /* Nach dem Neuladen zählt eine Cash-Sitzung wie Aufstehen: Chips sind zurück, das Ziel wird geprüft. */
+  settleReturnedSitting() {
+    const sitting = this.returnedSitting;
+    this.returnedSitting = null;
+    if (!sitting || !this.data) return;
+    const st = this.station(sitting.id);
+    if (!st || st.kind !== 'cash' || this.isDone(st.id)) return;
+    const net = sitting.back - sitting.invested;
+    if (this.cashGoalMet(st, net, this.data.bankroll)) {
+      this.complete(st);
+      this.settledTalk = st.done;
+    } else {
+      this.settledTalk = st.miss + ' Diese Sitzung: ' + (net > 0 ? '+' : net < 0 ? '−' : '±') + Math.abs(Math.round(net)).toLocaleString('de-DE') + ' Chips.';
+    }
   },
 
   save() {
@@ -138,7 +179,8 @@ const Campaign = {
       card: this.data.card,
       freeClaims: this.data.freeClaims,
       atTable: cash && me ? me.stack + (t.pendingTopUp || 0) : 0,
-      inTournament: t && t.cfg.campaign && t.cfg.tournament && me && !me.out ? t.cfg.name : null
+      inTournament: t && t.cfg.campaign && t.cfg.tournament && me && !me.out ? t.cfg.name : null,
+      sitting: cash && this.sitting ? { id: this.sitting.id, invested: this.sitting.invested } : null
     };
     try { localStorage.setItem(CAMPAIGN_KEY, JSON.stringify(payload)); } catch (e) { /* Speichern nicht möglich */ }
   },
@@ -147,6 +189,8 @@ const Campaign = {
     this.data = this.blank();
     this.sitting = null;
     this.view = false;
+    this.history = [];
+    this.saveHistory();
     this.save();
   },
 

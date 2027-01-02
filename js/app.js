@@ -57,12 +57,18 @@ const App = {
     setInterval(() => { if (!this.table) { this.shuffleOccupancy(); this.renderLobby(); } }, 9000);
     Campaign.load();
     this.renderLobby();
+    if (Campaign.returnedChips || Campaign.abandoned || Campaign.settledTalk) this.openCampaign();
     if (Campaign.returnedChips) {
       this.toast(fmt(Campaign.returnedChips) + ' Chips vom letzten Kampagnentisch wurden dem Story-Konto gutgeschrieben.');
       Campaign.returnedChips = 0;
     } else if (Campaign.abandoned) {
       this.toast('Dein Kampagnen-Turnier „' + Campaign.abandoned + '“ wurde beim Verlassen der Seite abgebrochen und zählt als aufgegeben.');
       Campaign.abandoned = null;
+    }
+    if (Campaign.settledTalk) {
+      const talk = Campaign.settledTalk;
+      Campaign.settledTalk = null;
+      this.showCampaignTalk('Mara Quell', talk);
     }
     if (this.returnedChips) {
       this.toast(fmt(this.returnedChips) + ' Chips vom letzten Tisch wurden deinem Konto gutgeschrieben.');
@@ -260,7 +266,13 @@ const App = {
       const cost = Campaign.entryCost(st);
       const affordable = Campaign.data.bankroll >= cost;
       const state = done ? 'Geschafft' : openSt ? 'Offen' : 'Gesperrt';
-      const lockText = locked ? 'Zuerst Station ' + (st.n - 1) + ' schaffen: ' + CAMPAIGN_STATIONS[st.n - 2].title + '.' : st.goal;
+      let lockText = locked ? 'Zuerst Station ' + (st.n - 1) + ' schaffen: ' + CAMPAIGN_STATIONS[st.n - 2].title + '.' : st.goal;
+      if (!locked && st.id === 'hirsch' && Campaign.data.bankroll < 20000) {
+        lockText += ' Noch ' + fmt(20000 - Campaign.data.bankroll) + ' Chips bis 20.000 auf dem Story-Konto.';
+      }
+      if (!locked && st.id === 'einladung') {
+        lockText += ' Tilda Kruse sitzt nicht mit, sie bleibt in der Anfängerbucht.';
+      }
       let action = '';
       if (!locked) {
         const label = st.kind === 'cash' ? 'Platz nehmen' : 'Anmelden · ' + fmt(cost);
@@ -432,7 +444,7 @@ const App = {
     this.openModal(`<h2>${cfg.name}</h2>
       <p>Sit &amp; Go mit ${cfg.seats} Spielern – du und ${cfg.seats - 1} Gegner. Jeder startet mit <b>${fmt(cfg.startStack)} Turnierchips</b>.
       Die Blinds beginnen bei ${sb}/${bb} und steigen alle ${cfg.handsPerLevel} Hände. Nachkaufen gibt es nicht: Wer keine Chips mehr hat, scheidet aus, bis nur noch einer übrig ist.</p>
-      <p>Buy-in: <b>${fmt(cfg.buyIn)}</b> Chips von deinem Konto · Preise: ${places}</p>
+      <p>Buy-in: <b>${fmt(cfg.buyIn)}</b> Chips vom ${cfg.campaign ? 'Story-Konto' : 'Konto'} · Preise: ${places}</p>
       <p class="small-note">Aussetzen im Turnier: Deine Blinds laufen weiter und deine Hände werden automatisch gepasst. Wer das Turnier verlässt, scheidet aus.</p>
       ${affordable ? '' : `<p class="warn">${cfg.campaign ? 'Dein Story-Konto' : 'Dein Konto'} (${fmt(purse)}) reicht nicht für das Buy-in.${free ? ' Du kannst dir Gratis-Chips holen.' : ''}</p>`}
       <div class="row"><button class="btn btn-ghost" data-close>Abbrechen</button>
@@ -468,6 +480,9 @@ const App = {
     $('campaign').hidden = true;
     $('table-view').hidden = false;
     TableUI.attach(t);
+    const leave = $('btn-leave');
+    leave.title = t.cfg.campaign ? 'Zurück zur Kampagne' : 'Zurück zur Lobby';
+    leave.innerHTML = '←<span class="lbl-long"> ' + (t.cfg.campaign ? 'Kampagne' : 'Lobby') + '</span>';
   },
 
   showTournamentEnd(t, cb) {
@@ -510,7 +525,7 @@ const App = {
       <div class="row">
         ${!t.finished ? '<button class="btn btn-ghost" id="te-watch">Zuschauen bis zum Sieger</button>' : ''}
         ${t.finished && again ? '<button class="btn btn-ghost" id="te-again">Nochmal spielen</button>' : ''}
-        <button class="btn btn-gold" id="te-leave">Zur Lobby</button></div>`, false);
+        <button class="btn btn-gold" id="te-leave">${t.cfg.campaign ? 'Zur Kampagne' : 'Zur Lobby'}</button></div>`, false);
     if (!t.finished) $('te-watch').addEventListener('click', () => { this.closeModal(); cb('watch'); });
     if (t.finished && again) $('te-again').addEventListener('click', () => { this.closeModal(); cb('leave'); this.leaveTable(true); this.joinTournament(t.cfg); });
     $('te-leave').addEventListener('click', () => { this.closeModal(); cb('leave'); this.leaveTable(); });
@@ -670,7 +685,19 @@ const App = {
   onHandFinished(t, winners, total) {
     const me = t.human();
     if (!me || !me.inHand || !me.hole.length) return;
-    if (t.cfg.campaign) { Campaign.save(); return; }
+    if (t.cfg.campaign) {
+      const cash = !t.cfg.tournament;
+      const net = me.stack - me.handStart;
+      Campaign.recordHand({
+        ts: Date.now(), table: t.cfg.name, mode: cash ? 'cash' : 'sng', no: t.handNo,
+        blinds: fmt(t.sb) + '/' + fmt(t.bb), hole: me.hole.slice(), board: t.board.slice(), net,
+        won: winners.includes(me), folded: me.folded,
+        hand: !me.folded && t.street === 'showdown' ? me.handName : '',
+        lines: t.handLog.slice(0, 80)
+      });
+      Campaign.save();
+      return;
+    }
     const cash = !t.cfg.tournament;
     const net = me.stack - me.handStart;
     if (winners.includes(me)) {
@@ -694,6 +721,7 @@ const App = {
 
   /* ---------- Statistik und Handverlauf ---------- */
   showStats() {
+    if (this.usingStory()) { this.showCampaignStats(); return; }
     const s = this.stats, se = this.session;
     const pct = (a, b) => b ? Math.round(a / b * 100) + ' %' : '–';
     const cls = n => n > 0 ? 'pos' : n < 0 ? 'neg' : '';
@@ -736,6 +764,30 @@ const App = {
       <p class="small-note">${read.label}${read.n ? ` · ${fmt(read.n)} Hände beobachtet: ${pct(read.loose, 1)} freiwillig mitgespielt, ${pct(read.raiseRate, 1)} vor dem Flop erhöht${read.facing ? `; auf Einsätze nach dem Flop ${pct(read.foldRate, 1)} gepasst, ${pct(read.callRate, 1)} mitgegangen` : ''}` : ''}. Die Bots merken sich nur, was am Tisch zu sehen ist – nie deine verdeckten Karten – und vergessen es beim Neuladen.</p>
       <h3>Letzte Hände <small>(${this.history.length} von max. ${HISTORY_MAX} gespeichert)</small></h3>
       <div class="hist-list">${hist || '<p class="small-note">Noch keine Hände gespielt.</p>'}</div>
+      <div class="row"><button class="btn btn-gold" data-close>Schließen</button></div>`, true);
+  },
+
+  showCampaignStats() {
+    const four = this.settings.fourColor;
+    const cls = n => n > 0 ? 'pos' : n < 0 ? 'neg' : '';
+    const mini = cards => '<span class="mini-cards">' + cards.map(c => Gfx.cardEl(c, true, four)).join('') + '</span>';
+    const when = ts => {
+      const d = new Date(ts);
+      const today = new Date().toDateString() === d.toDateString();
+      return (today ? 'Heute' : d.toLocaleDateString('de-DE')) + ' ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    };
+    const hist = Campaign.history.map(h => `<details class="hist">
+      <summary><span class="h-meta">${when(h.ts)} · ${escapeHtml(h.table)}${h.mode === 'sng' ? ' (Turnier)' : ''}</span>
+        ${mini(h.hole)}${h.board.length ? mini(h.board) : '<span class="h-none">kein Flop</span>'}
+        <span class="h-res ${cls(h.net)}">${signed(h.net)}</span></summary>
+      <div class="h-detail"><p>${h.hand ? escapeHtml(h.hand) : h.folded ? 'Gepasst' : 'Ohne Showdown'} · Blinds ${h.blinds}${h.mode === 'sng' ? ' · Turnierchips' : ''}</p>
+        <div class="log">${h.lines.map(([m, c]) => `<div class="${c}">${escapeHtml(m)}</div>`).join('')}</div></div>
+    </details>`).join('');
+    const open = Campaign.current();
+    this.openModal(`<h2>Kampagne · Hände</h2>
+      <p class="small-note">Story-Konto ${fmt(Campaign.data.bankroll)} · ${Campaign.data.card ? 'Clubkarte' : 'Station ' + open.n + ' · ' + open.title}. Die freie Statistik und der freie Handverlauf bleiben unverändert.</p>
+      <h3>Letzte Kampagnenhände <small>(${Campaign.history.length} von max. ${CAMPAIGN_HISTORY_MAX} gespeichert)</small></h3>
+      <div class="hist-list">${hist || '<p class="small-note">Noch keine Kampagnenhände gespielt.</p>'}</div>
       <div class="row"><button class="btn btn-gold" data-close>Schließen</button></div>`, true);
   },
 
@@ -830,7 +882,7 @@ const App = {
       <p><b>Gratis-Chips:</b> Reicht dein Konto nicht mehr für das Mindest-Buy-in des Tisches oder Turniers, das du spielen willst, und liegt es unter ${fmt(FREE_CHIPS_TO)}, füllen Gratis-Chips es auf ${fmt(FREE_CHIPS_TO)} auf – in der Lobby oder direkt im Pleite-Dialog am Tisch.</p>
       <p><b>Aussetzen:</b> Am Cash-Tisch bekommst du keine Karten und zahlst keine Blinds, dein Platz bleibt frei. Im Sit &amp; Go laufen deine Blinds weiter und deine Hände werden automatisch gepasst. <b>Pause</b> hält den ganzen Tisch an.</p>
       <p><b>Sit &amp; Go:</b> Feste Spielerzahl, Turnierchips statt Konto-Chips, steigende Blinds, kein Nachkaufen. Die besten Plätze teilen sich die Buy-ins.</p>
-      <p><b>Kampagne:</b> Die Clubkarte hat ein eigenes Story-Konto. Stationen öffnen sich der Reihe nach. Freies Konto und freie Statistik bleiben getrennt.</p>
+      <p><b>Kampagne:</b> Die Clubkarte hat ein eigenes Story-Konto. Stationen öffnen sich der Reihe nach. Freies Konto und freie Statistik bleiben getrennt. Die letzten Kampagnenhände stehen in der Statistik, solange die Kampagne offen ist.</p>
       <h3>Handrangfolge (von stark nach schwach)</h3>
       <ul class="ranking">${list.map(([n, c]) => `<li><span>${n}</span>${ex(c)}</li>`).join('')}</ul>
       <div class="row"><button class="btn btn-gold" data-close>Alles klar</button></div>`, true);

@@ -99,7 +99,7 @@ class PokerTable {
     const cfg = this.cfg;
     const cast = cfg.campaignCast || [];
     const botCount = cfg.campaign
-      ? Math.min(cfg.seats - 1, Math.max(cast.length, cfg.seats === 2 ? 1 : 2))
+      ? Math.min(cfg.seats - 1, Math.max(cast.length, cfg.seats === 2 ? 1 : cfg.seats - 1))
       : (cfg.seats === 2 ? 1 : Math.max(2, cfg.seats - 1 - Math.floor(Math.random() * 2)));
     const free = [];
     for (let i = 0; i < cfg.seats; i++) free.push(i);

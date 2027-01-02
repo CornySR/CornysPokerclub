@@ -219,5 +219,27 @@ const Gfx = (() => {
     return out;
   }
 
-  return { cardEl, cardFace, cardBack, chipStack, chipSVG, avatar, logo, miniTable, heroArt, THEMES, suitColor };
+  /* Stationszeichen und Einladungskarte der Kampagne, im selben SVG-Stil */
+  function stationMark(theme) {
+    const th = THEMES[theme] || THEMES.gruen;
+    return `<svg viewBox="0 0 120 68" class="mini-table station-mark">
+      <rect x="8" y="8" width="104" height="52" rx="10" fill="#2a1c10" stroke="#e8c877" stroke-width="1.5"/>
+      <rect x="16" y="16" width="88" height="36" rx="8" fill="${th.felt}"/>
+      <circle cx="60" cy="34" r="9" fill="${th.accent}" opacity=".9"/>
+      <path d="M60 28 L62.2 32.4 L67 33 L63.4 36.2 L64.4 41 L60 38.4 L55.6 41 L56.6 36.2 L53 33 L57.8 32.4 Z" fill="${th.feltDark}"/>
+    </svg>`;
+  }
+
+  function inviteCard() {
+    return `<svg viewBox="0 0 220 140" class="invite-card" aria-hidden="true">
+      <rect x="6" y="8" width="208" height="124" rx="10" fill="#f4ead2" stroke="#c8901d" stroke-width="3"/>
+      <rect x="16" y="18" width="188" height="104" rx="6" fill="none" stroke="#8a6a28" stroke-width="1" stroke-dasharray="4 3"/>
+      <text x="110" y="48" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="#5a3b00">Clubkarte</text>
+      <text x="110" y="74" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#3a2a12">Cornys Pokerclub</text>
+      <path d="M70 92 H150" stroke="#c8901d" stroke-width="1.5"/>
+      <text x="110" y="112" text-anchor="middle" font-family="Georgia,serif" font-size="11" fill="#6a5428">nur für diese Saison</text>
+    </svg>`;
+  }
+
+  return { cardEl, cardFace, cardBack, chipStack, chipSVG, avatar, logo, miniTable, heroArt, stationMark, inviteCard, THEMES, suitColor };
 })();

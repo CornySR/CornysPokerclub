@@ -49,6 +49,13 @@ function makeBot(table, usedNames) {
   return newPlayer({ name, stack, isHuman: false, style, avatarSeed: Math.floor(Math.random() * 1e9) });
 }
 
+function makeCastBot(table, member) {
+  const stack = table.cfg.tournament
+    ? table.cfg.startStack
+    : Math.round((table.cfg.min + (table.cfg.max - table.cfg.min) * 0.7) / table.sb) * table.sb;
+  return newPlayer({ name: member.name, stack, isHuman: false, style: member.style, avatarSeed: member.seed, campaignCast: true });
+}
+
 function newPlayer(o) {
   return Object.assign({
     id: playerIdCounter++, name: 'Spieler', stack: 0, isHuman: false, style: 'solide', avatarSeed: 1,
@@ -90,11 +97,16 @@ class PokerTable {
   /* Startbesetzung: ein Platz bleibt für Corny frei, der Rest teilweise belegt */
   seatStartingBots() {
     const cfg = this.cfg;
-    const botCount = cfg.seats === 2 ? 1 : Math.max(2, cfg.seats - 1 - Math.floor(Math.random() * 2));
+    const cast = cfg.campaignCast || [];
+    const botCount = cfg.campaign
+      ? Math.min(cfg.seats - 1, Math.max(cast.length, cfg.seats === 2 ? 1 : 2))
+      : (cfg.seats === 2 ? 1 : Math.max(2, cfg.seats - 1 - Math.floor(Math.random() * 2)));
     const free = [];
     for (let i = 0; i < cfg.seats; i++) free.push(i);
     Cards.shuffle(free);
-    for (let k = 0; k < botCount; k++) this.seats[free[k]] = makeBot(this, this.usedNames());
+    for (let k = 0; k < botCount; k++) {
+      this.seats[free[k]] = cast[k] ? makeCastBot(this, cast[k]) : makeBot(this, this.usedNames());
+    }
   }
 
   /* ---------- Hilfsfunktionen ---------- */
@@ -194,6 +206,13 @@ class PokerTable {
     for (let i = 0; i < this.seats.length; i++) {
       const p = this.seats[i];
       if (!p || p.isHuman) continue;
+      if (p.campaignCast && this.cfg.campaign) {
+        if (p.stack <= 0) {
+          p.stack = this.cfg.min;
+          this.log(p.name + ' bleibt am Tisch und setzt sich mit ' + fmt(p.stack) + ' Chips neu.', 'sys');
+        }
+        continue;
+      }
       if (p.stack <= 0) {
         this.log(p.name + ' ist pleite und verlässt den Tisch.', 'sys');
         this.seats[i] = null;
@@ -624,9 +643,10 @@ class TournamentTable extends PokerTable {
     this.finished = false;
     this.humanPlace = 0;
     const humanSpot = Math.floor(Math.random() * cfg.seats);
+    const cast = (cfg.campaignCast || []).slice();
     for (let i = 0; i < cfg.seats; i++) {
       if (i === humanSpot) continue;
-      const b = makeBot(this, this.usedNames());
+      const b = cast.length ? makeCastBot(this, cast.shift()) : makeBot(this, this.usedNames());
       b.stack = cfg.startStack;
       this.seats[i] = b;
     }

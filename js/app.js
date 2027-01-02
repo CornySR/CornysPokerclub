@@ -36,6 +36,10 @@ const App = {
     $('btn-settings').addEventListener('click', () => this.showSettings());
     $('btn-help').addEventListener('click', () => this.showHelp());
     $('btn-quick').addEventListener('click', () => this.quickStart());
+    $('btn-campaign').addEventListener('click', () => this.openCampaign());
+    $('btn-campaign-back').addEventListener('click', () => this.closeCampaign());
+    $('btn-campaign-free').addEventListener('click', () => this.campaignFreeChips());
+    $('btn-campaign-reset').addEventListener('click', () => this.confirmCampaignReset());
     $('btn-free').addEventListener('click', () => this.freeChips());
     $('btn-leave').addEventListener('click', () => this.confirmLeave());
     $('btn-topup').addEventListener('click', () => this.showTopUp());
@@ -47,11 +51,19 @@ const App = {
       this.renderLobby();
     });
     $('modal-back').addEventListener('mousedown', e => { if (e.target.id === 'modal-back' && this.modalDismissable) this.closeModal(); });
-    window.addEventListener('beforeunload', () => { this.abandonHand(); this.save(); });
+    window.addEventListener('beforeunload', () => { this.abandonHand(); this.save(); Campaign.save(); });
     TableUI.init();
     this.shuffleOccupancy();
     setInterval(() => { if (!this.table) { this.shuffleOccupancy(); this.renderLobby(); } }, 9000);
+    Campaign.load();
     this.renderLobby();
+    if (Campaign.returnedChips) {
+      this.toast(fmt(Campaign.returnedChips) + ' Chips vom letzten Kampagnentisch wurden dem Story-Konto gutgeschrieben.');
+      Campaign.returnedChips = 0;
+    } else if (Campaign.abandoned) {
+      this.toast('Dein Kampagnen-Turnier „' + Campaign.abandoned + '“ wurde beim Verlassen der Seite abgebrochen und zählt als aufgegeben.');
+      Campaign.abandoned = null;
+    }
     if (this.returnedChips) {
       this.toast(fmt(this.returnedChips) + ' Chips vom letzten Tisch wurden deinem Konto gutgeschrieben.');
       this.returnedChips = 0;
@@ -62,6 +74,19 @@ const App = {
   },
 
   /* ---------- Speicherung ---------- */
+  usingStory() {
+    return !!(Campaign.view || (this.table && this.table.cfg.campaign));
+  },
+
+  purse() { return this.usingStory() ? Campaign.data.bankroll : this.bankroll; },
+
+  setPurse(n) {
+    if (this.usingStory()) Campaign.data.bankroll = n;
+    else this.bankroll = n;
+  },
+
+  addPurse(n) { this.setPurse(this.purse() + n); },
+
   load() {
     try {
       const d = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
@@ -87,14 +112,15 @@ const App = {
   save() {
     const t = this.table;
     const h = t && t.human();
-    const cash = t && !t.cfg.tournament;
+    const cash = t && !t.cfg.tournament && !t.cfg.campaign;
     const data = {
       name: this.name, bankroll: this.bankroll, avatarSeed: this.avatarSeed, stats: this.stats, settings: this.settings,
       atTable: cash && h ? h.stack + (t.pendingTopUp || 0) : 0,
-      inTournament: t && t.cfg.tournament && h && !h.out ? t.cfg.name : null
+      inTournament: t && t.cfg.tournament && !t.cfg.campaign && h && !h.out ? t.cfg.name : null
     };
     try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch (e) { /* Speichern nicht möglich */ }
     this.saveSession();
+    Campaign.save();
   },
 
   saveSession() {
@@ -109,7 +135,7 @@ const App = {
   abandonHand() {
     const t = this.table;
     const me = t && t.human();
-    if (!t || t.cfg.tournament || !me || !t.handRunning || !me.inHand || me.abandonCounted) return;
+    if (!t || t.cfg.tournament || t.cfg.campaign || !me || !t.handRunning || !me.inHand || me.abandonCounted) return;
     const net = me.stack - me.handStart;
     me.abandonCounted = true;
     if (net !== 0) { this.session.cash += net; this.stat('cashNet', net); }
@@ -120,7 +146,11 @@ const App = {
   stat(key, delta) { this.stats[key] = (this.stats[key] || 0) + delta; },
 
   updateBankroll() {
-    $('bankroll').textContent = fmt(this.bankroll);
+    const story = this.usingStory();
+    $('bankroll').textContent = fmt(this.purse());
+    const box = document.querySelector('.bankroll');
+    box.classList.toggle('story', story);
+    box.title = story ? 'Story-Konto der Kampagne (Spielgeld)' : 'Deine Chips auf dem Konto (Spielgeld)';
   },
 
   /* ---------- Lobby ---------- */
@@ -175,6 +205,132 @@ const App = {
       if (this.claimFree()) this.showBuyIn(cfg);
     }));
     this.renderSng();
+    if (Campaign.view) this.renderCampaign();
+  },
+
+  openCampaign() {
+    if (this.table) return;
+    Campaign.view = true;
+    if (!Campaign.data.started) {
+      Campaign.data.started = true;
+      Campaign.save();
+    }
+    $('lobby').hidden = true;
+    $('campaign').hidden = false;
+    this.renderCampaign();
+    this.updateBankroll();
+    if (!Campaign.data.seen.intro) {
+      Campaign.markSeen('intro');
+      this.showCampaignTalk(
+        'Mara Quell',
+        'Die Clubkarte liegt hinter der Theke. Lenz Ward hält sie. Ich gebe sie dir nicht. Geh durch die Räume, einen nach dem anderen, und schaff den Auftrag. Dein Story-Konto startet mit ' + fmt(CAMPAIGN_START) + ' Chips und bleibt vom freien Spiel getrennt.'
+      );
+    }
+  },
+
+  closeCampaign() {
+    Campaign.view = false;
+    $('campaign').hidden = true;
+    $('lobby').hidden = false;
+    this.renderLobby();
+    this.updateBankroll();
+  },
+
+  renderCampaign() {
+    const lead = Campaign.data.card
+      ? 'Dein Name steht auf der Clubkarte. Die Stationen bleiben offen, und das freie Spiel läuft daneben weiter.'
+      : 'Mara Quell schickt dich Station für Station durch den Club. Ziel ist die Clubkarte, nicht das freie Konto.';
+    $('campaign-lead').textContent = lead;
+    $('campaign-invite').innerHTML = Gfx.inviteCard();
+    $('campaign-host').innerHTML = Gfx.avatar(CAMPAIGN_CAST.mara.seed, { style: CAMPAIGN_CAST.mara.style }) + '<small>Mara Quell</small>';
+    const open = Campaign.current();
+    $('campaign-stats').innerHTML = [
+      ['Story-Konto', fmt(Campaign.data.bankroll)],
+      ['Offene Station', Campaign.data.card ? 'Clubkarte' : open.n + ' · ' + open.title],
+      ['Geschafft', fmt(Campaign.data.done.length) + ' / 6']
+    ].map(([k, v]) => `<div class="stat"><small>${k}</small><b>${v}</b></div>`).join('');
+    const freeOk = Campaign.canClaimFree();
+    $('btn-campaign-free').hidden = !freeOk;
+    $('btn-campaign-free').textContent = 'Gratis-Chips holen (+' + fmt(FREE_CHIPS_TO - Campaign.data.bankroll) + ')';
+
+    $('campaign-rows').innerHTML = CAMPAIGN_STATIONS.map(st => {
+      const done = Campaign.isDone(st.id);
+      const openSt = Campaign.isOpen(st);
+      const locked = !openSt;
+      const cost = Campaign.entryCost(st);
+      const affordable = Campaign.data.bankroll >= cost;
+      const state = done ? 'Geschafft' : openSt ? 'Offen' : 'Gesperrt';
+      const lockText = locked ? 'Zuerst Station ' + (st.n - 1) + ' schaffen: ' + CAMPAIGN_STATIONS[st.n - 2].title + '.' : st.goal;
+      let action = '';
+      if (!locked) {
+        const label = st.kind === 'cash' ? 'Platz nehmen' : 'Anmelden · ' + fmt(cost);
+        action = `<button class="btn btn-small ${affordable ? 'btn-gold' : 'btn-ghost'}" data-campaign="${st.id}" ${affordable ? '' : 'disabled'}>${label}</button>` +
+          (affordable ? '' : `<span class="locked-hint">Story-Konto ab ${fmt(cost)} Chips</span>`);
+      }
+      return `<article class="campaign-row ${done ? 'done' : openSt ? 'open' : 'locked'}">
+        <span>${Gfx.stationMark(st.theme)}</span>
+        <div>
+          <div class="campaign-state">${state}</div>
+          <h3>${st.n}. ${st.title}</h3>
+          <p>${st.room} · ${lockText}</p>
+          <p>${st.learn}</p>
+        </div>
+        <div class="join">${action}</div>
+      </article>`;
+    }).join('');
+    document.querySelectorAll('[data-campaign]').forEach(b => b.addEventListener('click', () => this.startCampaignStation(b.dataset.campaign)));
+    this.updateBankroll();
+  },
+
+  showCampaignTalk(who, text, then) {
+    this.openModal(`<h2>${escapeHtml(who)}</h2><p>${text}</p>
+      <div class="row"><button class="btn btn-gold" data-close>Weiter</button></div>`, true);
+    if (then) $('modal').querySelector('[data-close]').addEventListener('click', then);
+  },
+
+  campaignFreeChips() {
+    const add = Campaign.claimFree();
+    if (!add) { this.toast('Gratis-Chips gibt es erst, wenn das Story-Konto nicht mehr für eine offene Station reicht und unter ' + fmt(FREE_CHIPS_TO) + ' liegt.'); return; }
+    this.renderCampaign();
+    this.toast(fmt(add) + ' Gratis-Chips: Das Story-Konto steht wieder bei ' + fmt(FREE_CHIPS_TO) + '.');
+  },
+
+  confirmCampaignReset() {
+    if (this.table) { this.toast('Bitte zuerst den Tisch verlassen.'); return; }
+    this.openModal(`<h2>Kampagne neu beginnen?</h2>
+      <p>Story-Konto, Stationen und Kampagnendialoge werden zurückgesetzt. Das Story-Konto startet wieder mit ${fmt(CAMPAIGN_START)} Chips.</p>
+      <p>Dein freies Konto, deine freie Statistik und der freie Handverlauf bleiben.</p>
+      <p class="warn">Das lässt sich nicht rückgängig machen.</p>
+      <div class="row"><button class="btn btn-ghost" data-close>Abbrechen</button><button class="btn btn-danger" id="campaign-reset-ok">Ja, neu beginnen</button></div>`, true);
+    $('campaign-reset-ok').addEventListener('click', () => {
+      Campaign.reset();
+      this.closeModal();
+      this.openCampaign();
+      this.toast('Kampagne neu begonnen: ' + fmt(CAMPAIGN_START) + ' Chips auf dem Story-Konto.');
+    });
+  },
+
+  startCampaignStation(id) {
+    const st = Campaign.station(id);
+    if (!st || !Campaign.isOpen(st)) return;
+    if (!Campaign.data.seen['open-' + st.id]) {
+      Campaign.markSeen('open-' + st.id);
+      this.showCampaignTalk('Mara Quell', st.open, () => this.enterCampaignStation(st));
+      return;
+    }
+    this.enterCampaignStation(st);
+  },
+
+  enterCampaignStation(st) {
+    if (st.kind === 'cash') {
+      const base = TABLES.find(t => t.id === st.tableId);
+      const cfg = Object.assign({}, base, { campaign: true, campaignStation: st.id, campaignCast: Campaign.castOf(st) });
+      this.showBuyIn(cfg);
+    } else {
+      const base = st.tournamentId === 'kampagne-einladung' ? CAMPAIGN_INVITE : TOURNAMENTS.find(t => t.id === st.tournamentId);
+      const cfg = Object.assign({}, base, { campaign: true, campaignStation: st.id, campaignCast: Campaign.castOf(st) });
+      this.showSngJoin(cfg);
+    }
   },
 
   renderSng() {
@@ -229,14 +385,16 @@ const App = {
   },
 
   refundTopUp(amount) {
-    this.bankroll += amount;
+    this.addPurse(amount);
+    if (this.table && this.table.cfg.campaign && Campaign.sitting) Campaign.sitting.invested -= amount;
     this.save();
     this.updateBankroll();
   },
 
   /* ---------- Tisch betreten und verlassen ---------- */
   showBuyIn(cfg) {
-    const max = Math.min(cfg.max, this.bankroll);
+    const purse = this.purse();
+    const max = Math.min(cfg.max, purse);
     if (max < cfg.min) { this.toast('Dafür reichen deine Chips nicht.'); return; }
     const def = Math.min(max, Math.max(cfg.min, cfg.bb * 100));
     this.openModal(`
@@ -244,7 +402,7 @@ const App = {
       <p>No-Limit Hold'em · Blinds ${fmt(cfg.sb)}/${fmt(cfg.bb)} · ${cfg.seats === 2 ? 'Heads-up' : cfg.seats + ' Plätze'}<br>Wie viele Chips möchtest du mitnehmen?</p>
       <div class="big-amount" id="buy-amt">${fmt(def)}</div>
       <input type="range" id="buy-range" min="${cfg.min}" max="${max}" step="${cfg.sb}" value="${def}">
-      <div class="range-labels"><span>${fmt(cfg.min)}</span><span>Konto: ${fmt(this.bankroll)}</span><span>${fmt(max)}</span></div>
+      <div class="range-labels"><span>${fmt(cfg.min)}</span><span>${cfg.campaign ? 'Story-Konto' : 'Konto'}: ${fmt(purse)}</span><span>${fmt(max)}</span></div>
       <div class="row"><button class="btn btn-ghost" data-close>Abbrechen</button><button class="btn btn-gold" id="buy-ok">Hinsetzen</button></div>`, true);
     const r = $('buy-range');
     r.addEventListener('input', () => { $('buy-amt').textContent = fmt(+r.value); });
@@ -252,8 +410,9 @@ const App = {
   },
 
   joinTable(cfg, buyIn) {
-    buyIn = Math.min(buyIn, this.bankroll);
-    this.bankroll -= buyIn;
+    buyIn = Math.min(buyIn, this.purse());
+    this.addPurse(-buyIn);
+    if (cfg.campaign) Campaign.sitting = { id: cfg.campaignStation, invested: buyIn };
     const t = new PokerTable(cfg, TableUI, this);
     this.enterTable(t);
     t.sitHuman(this.name, buyIn, this.avatarSeed);
@@ -267,27 +426,33 @@ const App = {
     const prizes = sngPrizes(cfg);
     const [sb, bb] = sngBlinds(0);
     const places = prizes.map((p, i) => `${i + 1}. Platz: <b>${fmt(p)}</b>`).join(' · ');
-    const affordable = this.bankroll >= cfg.buyIn;
-    const free = !affordable && this.canClaimFree(cfg.buyIn);
+    const purse = this.purse();
+    const affordable = purse >= cfg.buyIn;
+    const free = !affordable && (cfg.campaign ? Campaign.canClaimFree() && Campaign.data.bankroll < cfg.buyIn : this.canClaimFree(cfg.buyIn));
     this.openModal(`<h2>${cfg.name}</h2>
       <p>Sit &amp; Go mit ${cfg.seats} Spielern – du und ${cfg.seats - 1} Gegner. Jeder startet mit <b>${fmt(cfg.startStack)} Turnierchips</b>.
       Die Blinds beginnen bei ${sb}/${bb} und steigen alle ${cfg.handsPerLevel} Hände. Nachkaufen gibt es nicht: Wer keine Chips mehr hat, scheidet aus, bis nur noch einer übrig ist.</p>
       <p>Buy-in: <b>${fmt(cfg.buyIn)}</b> Chips von deinem Konto · Preise: ${places}</p>
       <p class="small-note">Aussetzen im Turnier: Deine Blinds laufen weiter und deine Hände werden automatisch gepasst. Wer das Turnier verlässt, scheidet aus.</p>
-      ${affordable ? '' : `<p class="warn">Dein Konto (${fmt(this.bankroll)}) reicht nicht für das Buy-in.${free ? ' Du kannst dir Gratis-Chips holen.' : ''}</p>`}
+      ${affordable ? '' : `<p class="warn">${cfg.campaign ? 'Dein Story-Konto' : 'Dein Konto'} (${fmt(purse)}) reicht nicht für das Buy-in.${free ? ' Du kannst dir Gratis-Chips holen.' : ''}</p>`}
       <div class="row"><button class="btn btn-ghost" data-close>Abbrechen</button>
         ${free ? '<button class="btn btn-ghost" id="sng-free">Gratis-Chips holen</button>' : ''}
         <button class="btn btn-gold" id="sng-ok" ${affordable ? '' : 'disabled'}>Anmelden (${fmt(cfg.buyIn)})</button></div>`, true);
-    if (free) $('sng-free').addEventListener('click', () => { this.claimFree(); this.showSngJoin(cfg); });
+    if (free) $('sng-free').addEventListener('click', () => {
+      if (cfg.campaign) Campaign.claimFree(); else this.claimFree();
+      this.showSngJoin(cfg);
+    });
     $('sng-ok').addEventListener('click', () => { this.closeModal(); this.joinTournament(cfg); });
   },
 
   joinTournament(cfg) {
-    if (this.bankroll < cfg.buyIn) return;
-    this.bankroll -= cfg.buyIn;
-    this.stat('sngPlayed', 1);
-    this.stat('sngNet', -cfg.buyIn);
-    this.session.sng -= cfg.buyIn;
+    if (this.purse() < cfg.buyIn) return;
+    this.addPurse(-cfg.buyIn);
+    if (!cfg.campaign) {
+      this.stat('sngPlayed', 1);
+      this.stat('sngNet', -cfg.buyIn);
+      this.session.sng -= cfg.buyIn;
+    }
     const t = new TournamentTable(cfg, TableUI, this);
     this.enterTable(t);
     t.sitHuman(this.name, cfg.startStack, this.avatarSeed);
@@ -300,6 +465,7 @@ const App = {
   enterTable(t) {
     this.table = t;
     $('lobby').hidden = true;
+    $('campaign').hidden = true;
     $('table-view').hidden = false;
     TableUI.attach(t);
   },
@@ -311,12 +477,14 @@ const App = {
     if (!t.prizePaid) {
       t.prizePaid = true;
       if (prize > 0) {
-        this.bankroll += prize;
-        this.stat('sngNet', prize);
-        this.session.sng += prize;
-        this.stat('sngCashes', 1);
+        this.addPurse(prize);
+        if (!t.cfg.campaign) {
+          this.stat('sngNet', prize);
+          this.session.sng += prize;
+          this.stat('sngCashes', 1);
+        }
       }
-      if (place === 1) this.stat('sngWins', 1);
+      if (place === 1 && !t.cfg.campaign) this.stat('sngWins', 1);
       this.save();
       this.updateBankroll();
     }
@@ -336,7 +504,7 @@ const App = {
       title = 'Turnier beendet';
       text = `${winner ? escapeHtml(winner.name) + ' gewinnt das Turnier.' : ''} Dein Platz: <b>${place}</b> (Bilanz ${signed(profit)}).`;
     }
-    const again = this.bankroll >= t.cfg.buyIn;
+    const again = this.purse() >= t.cfg.buyIn;
     this.openModal(`<h2>${title}</h2><p>${text}</p>
       ${standings ? `<ol class="standings">${standings}</ol>` : ''}
       <div class="row">
@@ -372,19 +540,54 @@ const App = {
     const me = t.human();
     this.abandonHand();
     const back = t.cfg.tournament ? 0 : (me ? me.stack : 0) + (t.pendingTopUp || 0);
+    const campaign = !!t.cfg.campaign;
+    const stationId = t.cfg.campaignStation;
+    const place = t.humanPlace || 0;
+    const sitting = Campaign.sitting;
     t.destroy();
     this.table = null;
     TableUI.table = null;
     TableUI.showControls(false);
-    this.bankroll += back;
+    if (campaign) Campaign.data.bankroll += back;
+    else this.bankroll += back;
+    let talk = null;
+    if (campaign) {
+      const st = Campaign.station(stationId);
+      if (st && !t.cfg.tournament && sitting) {
+        const net = back - sitting.invested;
+        if (!Campaign.isDone(st.id) && Campaign.cashGoalMet(st, net, Campaign.data.bankroll)) {
+          Campaign.complete(st);
+          talk = st.done;
+        } else if (!Campaign.isDone(st.id) && !quiet) {
+          talk = st.miss + ' Diese Sitzung: ' + signed(net) + ' Chips.';
+        }
+      }
+      if (st && t.cfg.tournament && place) {
+        if (!Campaign.isDone(st.id) && Campaign.sngGoalMet(st, place)) {
+          Campaign.complete(st);
+          talk = st.done;
+        } else if (!Campaign.isDone(st.id) && !quiet) {
+          talk = st.miss;
+        }
+      }
+      Campaign.sitting = null;
+    }
     this.save();
     this.closeModal();
     $('table-view').hidden = true;
-    $('lobby').hidden = false;
-    this.shuffleOccupancy();
-    this.renderLobby();
+    if (campaign) {
+      Campaign.view = true;
+      $('lobby').hidden = true;
+      $('campaign').hidden = false;
+      this.renderCampaign();
+    } else {
+      $('lobby').hidden = false;
+      this.shuffleOccupancy();
+      this.renderLobby();
+    }
     if (quiet) return;
-    if (t.cfg.tournament) this.toast(me && me.out ? 'Zurück in der Lobby.' : 'Du hast das Turnier aufgegeben.');
+    if (talk) this.showCampaignTalk('Mara Quell', talk);
+    else if (t.cfg.tournament) this.toast(me && me.out ? 'Zurück in der Lobby.' : 'Du hast das Turnier aufgegeben.');
     else this.toast('Du stehst vom Tisch auf und nimmst ' + fmt(back) + ' Chips mit.');
   },
 
@@ -393,7 +596,7 @@ const App = {
     const me = t && t.human();
     if (!me) return;
     const room = t.cfg.max - me.stack - t.pendingTopUp;
-    const max = Math.min(room, this.bankroll);
+    const max = Math.min(room, this.purse());
     if (max < t.sb) {
       this.toast(room < t.sb ? 'Du hast bereits das maximale Buy-in am Tisch.' : 'Auf deinem Konto sind keine Chips mehr.');
       return;
@@ -402,13 +605,14 @@ const App = {
     this.openModal(`<h2>Aufstocken</h2><p>Am Tisch: ${fmt(me.stack)}${t.pendingTopUp ? ' (+' + fmt(t.pendingTopUp) + ' vorgemerkt)' : ''} · Maximum: ${fmt(t.cfg.max)}<br>Die Chips werden sofort von deinem Konto abgebucht und kommen vor der nächsten Hand auf deinen Stapel – höchstens bis zum Tisch-Maximum, der Rest geht zurück aufs Konto.</p>
       <div class="big-amount" id="top-amt">${fmt(def)}</div>
       <input type="range" id="top-range" min="${Math.min(t.sb, max)}" max="${max}" step="${t.sb}" value="${def}">
-      <div class="range-labels"><span>${fmt(t.sb)}</span><span>Konto: ${fmt(this.bankroll)}</span><span>${fmt(max)}</span></div>
+      <div class="range-labels"><span>${fmt(t.sb)}</span><span>${t.cfg.campaign ? 'Story-Konto' : 'Konto'}: ${fmt(this.purse())}</span><span>${fmt(max)}</span></div>
       <div class="row"><button class="btn btn-ghost" data-close>Abbrechen</button><button class="btn btn-gold" id="top-ok">Aufstocken</button></div>`, true);
     const r = $('top-range');
     r.addEventListener('input', () => { $('top-amt').textContent = fmt(+r.value); });
     $('top-ok').addEventListener('click', () => {
-      const amt = Math.min(+r.value, this.bankroll);
-      this.bankroll -= amt;
+      const amt = Math.min(+r.value, this.purse());
+      this.addPurse(-amt);
+      if (t.cfg.campaign && Campaign.sitting) Campaign.sitting.invested += amt;
       t.pendingTopUp += amt;
       this.closeModal();
       this.save();
@@ -419,21 +623,23 @@ const App = {
 
   showRebuy(t, cb) {
     const cfg = t.cfg;
-    const max = Math.min(cfg.max - t.human().stack - t.pendingTopUp, this.bankroll);
+    const purse = this.purse();
+    const max = Math.min(cfg.max - t.human().stack - t.pendingTopUp, purse);
     if (max < cfg.min) {
-      const free = this.canClaimFree(cfg.min);
+      const free = cfg.campaign ? (Campaign.data.bankroll < cfg.min && Campaign.data.bankroll < FREE_CHIPS_TO) : this.canClaimFree(cfg.min);
       const enough = FREE_CHIPS_TO >= cfg.min;
+      const konto = cfg.campaign ? 'Story-Konto' : 'Konto';
       let note;
-      if (free && enough) note = `Hol dir Gratis-Chips: Dein Konto wird auf ${fmt(FREE_CHIPS_TO)} aufgefüllt (+${fmt(FREE_CHIPS_TO - this.bankroll)}), danach kannst du hier nachkaufen.`;
-      else if (free) note = `Gratis-Chips füllen dein Konto auf ${fmt(FREE_CHIPS_TO)} auf (+${fmt(FREE_CHIPS_TO - this.bankroll)}). Für diesen Tisch (ab ${fmt(cfg.min)}) reicht das nicht, aber an kleineren Tischen kannst du weiterspielen.`;
-      else note = `Gratis-Chips gibt es nur, solange dein Konto unter ${fmt(FREE_CHIPS_TO)} liegt. An kleineren Tischen kannst du weiterspielen.`;
-      this.openModal(`<h2>Pleite!</h2><p>Deine Chips am Tisch sind weg und dein Konto (${fmt(this.bankroll)}) reicht nicht für ein neues Buy-in an diesem Tisch (ab ${fmt(cfg.min)}).</p>
+      if (free && enough) note = `Hol dir Gratis-Chips: Dein ${konto} wird auf ${fmt(FREE_CHIPS_TO)} aufgefüllt (+${fmt(FREE_CHIPS_TO - purse)}), danach kannst du hier nachkaufen.`;
+      else if (free) note = `Gratis-Chips füllen dein ${konto} auf ${fmt(FREE_CHIPS_TO)} auf (+${fmt(FREE_CHIPS_TO - purse)}). Für diesen Tisch (ab ${fmt(cfg.min)}) reicht das nicht, aber an kleineren Tischen kannst du weiterspielen.`;
+      else note = `Gratis-Chips gibt es nur, solange dein ${konto} unter ${fmt(FREE_CHIPS_TO)} liegt. An kleineren Tischen kannst du weiterspielen.`;
+      this.openModal(`<h2>Pleite!</h2><p>Deine Chips am Tisch sind weg und dein ${konto} (${fmt(purse)}) reicht nicht für ein neues Buy-in an diesem Tisch (ab ${fmt(cfg.min)}).</p>
         <p>${note}</p>
         <div class="row"><button class="btn ${free ? 'btn-ghost' : 'btn-gold'}" id="rb-leave">Zur Lobby</button>
         ${free ? `<button class="btn btn-gold" id="rb-free">${enough ? 'Gratis-Chips holen' : 'Gratis-Chips holen &amp; zur Lobby'}</button>` : ''}</div>`, false);
       $('rb-leave').addEventListener('click', () => { this.closeModal(); cb('leave'); this.leaveTable(); });
       if (free) $('rb-free').addEventListener('click', () => {
-        this.claimFree();
+        if (cfg.campaign) Campaign.claimFree(); else this.claimFree();
         if (enough) this.showRebuy(t, cb);
         else { this.closeModal(); cb('leave'); this.leaveTable(true); }
       });
@@ -443,14 +649,15 @@ const App = {
     this.openModal(`<h2>Das war's – vorerst!</h2><p>Deine Chips an diesem Tisch sind aufgebraucht. Möchtest du nachkaufen?</p>
       <div class="big-amount" id="rb-amt">${fmt(def)}</div>
       <input type="range" id="rb-range" min="${cfg.min}" max="${max}" step="${cfg.sb}" value="${def}">
-      <div class="range-labels"><span>${fmt(cfg.min)}</span><span>Konto: ${fmt(this.bankroll)}</span><span>${fmt(max)}</span></div>
+      <div class="range-labels"><span>${fmt(cfg.min)}</span><span>${cfg.campaign ? 'Story-Konto' : 'Konto'}: ${fmt(purse)}</span><span>${fmt(max)}</span></div>
       <div class="row"><button class="btn btn-ghost" id="rb-leave">Zur Lobby</button><button class="btn btn-gold" id="rb-ok">Nachkaufen</button></div>`, false);
     const r = $('rb-range');
     r.addEventListener('input', () => { $('rb-amt').textContent = fmt(+r.value); });
     $('rb-leave').addEventListener('click', () => { this.closeModal(); cb('leave'); this.leaveTable(); });
     $('rb-ok').addEventListener('click', () => {
-      const amt = Math.min(+r.value, this.bankroll);
-      this.bankroll -= amt;
+      const amt = Math.min(+r.value, this.purse());
+      this.addPurse(-amt);
+      if (cfg.campaign && Campaign.sitting) Campaign.sitting.invested += amt;
       t.human().stack += amt;
       t.log(this.name + ' kauft ' + fmt(amt) + ' Chips nach.', 'sys');
       this.closeModal();
@@ -463,6 +670,7 @@ const App = {
   onHandFinished(t, winners, total) {
     const me = t.human();
     if (!me || !me.inHand || !me.hole.length) return;
+    if (t.cfg.campaign) { Campaign.save(); return; }
     const cash = !t.cfg.tournament;
     const net = me.stack - me.handStart;
     if (winners.includes(me)) {
@@ -622,6 +830,7 @@ const App = {
       <p><b>Gratis-Chips:</b> Reicht dein Konto nicht mehr für das Mindest-Buy-in des Tisches oder Turniers, das du spielen willst, und liegt es unter ${fmt(FREE_CHIPS_TO)}, füllen Gratis-Chips es auf ${fmt(FREE_CHIPS_TO)} auf – in der Lobby oder direkt im Pleite-Dialog am Tisch.</p>
       <p><b>Aussetzen:</b> Am Cash-Tisch bekommst du keine Karten und zahlst keine Blinds, dein Platz bleibt frei. Im Sit &amp; Go laufen deine Blinds weiter und deine Hände werden automatisch gepasst. <b>Pause</b> hält den ganzen Tisch an.</p>
       <p><b>Sit &amp; Go:</b> Feste Spielerzahl, Turnierchips statt Konto-Chips, steigende Blinds, kein Nachkaufen. Die besten Plätze teilen sich die Buy-ins.</p>
+      <p><b>Kampagne:</b> Die Clubkarte hat ein eigenes Story-Konto. Stationen öffnen sich der Reihe nach. Freies Konto und freie Statistik bleiben getrennt.</p>
       <h3>Handrangfolge (von stark nach schwach)</h3>
       <ul class="ranking">${list.map(([n, c]) => `<li><span>${n}</span>${ex(c)}</li>`).join('')}</ul>
       <div class="row"><button class="btn btn-gold" data-close>Alles klar</button></div>`, true);

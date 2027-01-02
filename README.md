@@ -60,6 +60,10 @@ und direkt im „Pleite!“-Dialog am Tisch. Praktisch heißt das: unter 4.000 C
 gibt es Nachschub; den Kristallsaal (ab 20.000) musst du dir erspielen. „Spielstand zurücksetzen“ in den Einstellungen
 fragt vorher nach und setzt das Konto auf 10.000.
 
+## Kampagne: Die Clubkarte
+
+In der Lobby öffnet **Kampagne** eine Einzelspielergeschichte mit sechs Stationen. Gespielt wird mit einem eigenen Story-Konto, getrennt vom freien Konto. Die nächste Station öffnet sich erst, wenn der Auftrag erfüllt ist. Am Ende steht eine Einladungsrunde um die Clubkarte. Fortschritt und Story-Konto bleiben lokal im Browser. Das freie Spiel, das freie Konto und die freie Statistik bleiben daneben unverändert.
+
 ## Sit & Go-Turniere
 
 | Turnier             | Spieler | Buy-in | Startchips | Blinds steigen   | Preise                   |

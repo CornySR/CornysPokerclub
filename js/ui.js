@@ -121,7 +121,7 @@ const TableUI = {
 
   renderTitle(t) {
     let html, info;
-    const net = App.session.cash + App.session.sng;
+    const net = t.cfg.campaign ? 0 : App.session.cash + App.session.sng;
     if (t.cfg.tournament) {
       const left = t.alive().length;
       const next = t.handsToNextLevel();
@@ -133,9 +133,13 @@ const TableUI = {
         ' · Buy-in ' + fmt(t.cfg.min) + '–' + fmt(t.cfg.max) + '</small>';
       info = '<b>' + t.cfg.name + '</b> · Blinds ' + fmt(t.sb) + '/' + fmt(t.bb);
     }
-    info += ' · Sitzung <span class="' + (net > 0 ? 'pos' : net < 0 ? 'neg' : '') + '">' + signed(net) + '</span>';
-    $('table-info').innerHTML = info;
-    html += '<small class="session-net ' + (net > 0 ? 'pos' : net < 0 ? 'neg' : '') + '">Sitzung ' + signed(net) + '</small>';
+    if (t.cfg.campaign) {
+      info += ' · Story-Konto <b>' + fmt(Campaign.data.bankroll) + '</b>';
+      html += '<small class="session-net">Kampagne</small>';
+    } else {
+      info += ' · Sitzung <span class="' + (net > 0 ? 'pos' : net < 0 ? 'neg' : '') + '">' + signed(net) + '</span>';
+      html += '<small class="session-net ' + (net > 0 ? 'pos' : net < 0 ? 'neg' : '') + '">Sitzung ' + signed(net) + '</small>';
+    }
     $('table-title').innerHTML = html;
   },
 
@@ -304,7 +308,7 @@ const TableUI = {
     ['pre-checkfold', 'pre-check', 'pre-call'].forEach(id => { $(id).checked = false; });
     if (this.seen.size > 2000) this.seen.clear();
     const me = t.human();
-    if (me && me.inHand && !me.sittingOut) { App.stat('hands', 1); App.session.hands++; }
+    if (me && me.inHand && !me.sittingOut && !t.cfg.campaign) { App.stat('hands', 1); App.session.hands++; }
   },
 
   /* ---------- Menschliche Aktionen ---------- */

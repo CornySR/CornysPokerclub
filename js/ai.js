@@ -13,13 +13,51 @@ const AI = (() => {
   };
   const STYLE_KEYS = Object.keys(STYLES);
 
-  /* Sitzungsgedächtnis über Cornys Spielweise: nur sichtbare Aktionen (Passen, Mitgehen, Erhöhen),
-     niemals seine verdeckten Karten. Wird beim Neuladen der Seite vergessen. */
+  /* Gedächtnis über Cornys Spielweise: nur sichtbare Aktionen (Passen, Mitgehen, Erhöhen),
+     niemals seine verdeckten Karten. Bleibt lokal erhalten, auch nach dem Neuladen. */
   /* Vor dem Flop zählt nur die Handauswahl (sonst wirkt jeder, der schwache Karten wegwirft,
      "ängstlich"); wie jemand auf Einsätze reagiert, wird erst nach dem Flop gemessen. */
   const model = { hands: 0, vpip: 0, pfr: 0, open: 0, bets: 0, facing: 0, folds: 0, calls: 0, raises: 0 };
+  const MODEL_KEYS = ['hands', 'vpip', 'pfr', 'open', 'bets', 'facing', 'folds', 'calls', 'raises'];
+  const READ_KEY = 'cornysPokerclub.read.v1';
   let lastTable = null, seenHand = null, playedHand = null, raisedHand = null;
   const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+
+  function canStore() { return typeof localStorage !== 'undefined'; }
+
+  function loadModel() {
+    if (!canStore()) return;
+    try {
+      const raw = JSON.parse(localStorage.getItem(READ_KEY) || 'null');
+      if (!raw || typeof raw !== 'object') return;
+      for (const k of MODEL_KEYS) model[k] = Math.max(0, raw[k] | 0);
+    } catch (e) { /* kein gespeichertes Bild */ }
+  }
+
+  function saveModel() {
+    if (!canStore()) return;
+    try { localStorage.setItem(READ_KEY, JSON.stringify(exportModel())); } catch (e) { /* Speichern nicht möglich */ }
+  }
+
+  /* Das Bild bleibt kurz: nach vielen Händen werden die Zähler halbiert, die Ausschläge bleiben klein. */
+  function trimModel() {
+    if (model.hands <= 160) return;
+    for (const k of MODEL_KEYS) model[k] = Math.round(model[k] / 2);
+  }
+
+  function exportModel() {
+    const out = {};
+    for (const k of MODEL_KEYS) out[k] = model[k] | 0;
+    return out;
+  }
+
+  function importModel(raw) {
+    for (const k of MODEL_KEYS) model[k] = raw && typeof raw === 'object' ? Math.max(0, raw[k] | 0) : 0;
+    trimModel();
+    saveModel();
+  }
+
+  loadModel();
 
   function observe(table, p, type, legal) {
     if (table !== lastTable) { lastTable = table; seenHand = playedHand = raisedHand = null; }
@@ -28,6 +66,8 @@ const AI = (() => {
       if (seenHand !== id) { seenHand = id; model.hands++; }
       if ((type === 'call' || type === 'raise') && playedHand !== id) { playedHand = id; model.vpip++; }
       if (type === 'raise' && raisedHand !== id) { raisedHand = id; model.pfr++; }
+      trimModel();
+      saveModel();
       return;
     }
     if (legal.toCall > 0) {
@@ -39,6 +79,8 @@ const AI = (() => {
       model.open++;
       if (type === 'raise') model.bets++;
     }
+    trimModel();
+    saveModel();
   }
 
   function playerRead() {
@@ -69,6 +111,7 @@ const AI = (() => {
   function resetModel() {
     for (const k in model) model[k] = 0;
     lastTable = seenHand = playedHand = raisedHand = null;
+    saveModel();
   }
 
   const rand = () => Math.random();
@@ -204,5 +247,5 @@ const AI = (() => {
     return { type: 'fold' };
   }
 
-  return { STYLES, STYLE_KEYS, decide, observe, playerRead, resetModel };
+  return { STYLES, STYLE_KEYS, decide, observe, playerRead, resetModel, exportModel, importModel };
 })();

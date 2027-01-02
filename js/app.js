@@ -4,6 +4,9 @@
 const STORE_KEY = 'cornysPokerclub.v1';
 const HISTORY_KEY = 'cornysPokerclub.history.v1';
 const SESSION_KEY = 'cornysPokerclub.session.v1';
+const SESSION_GOAL_KEY = 'cornysPokerclub.sessionGoal.v1';
+const SAVE_FILE_APP = 'cornys-pokerclub';
+const FACE_SEEDS = [4242, 1180, 2468, 3579, 4812, 5601, 6724, 7835, 8946, 9057];
 const HISTORY_MAX = 60;
 const START_BANKROLL = 10000;
 /* Gratis-Chips füllen das Konto auf diesen Betrag auf – aber nur, wenn das Konto unter diesem Betrag liegt
@@ -19,6 +22,8 @@ const App = {
   stats: Object.assign({}, EMPTY_STATS),
   settings: { speed: 'normal', sound: true, volume: 80, remind: true, fourColor: false, showStrength: true, showStyles: true },
   session: { cash: 0, sng: 0, hands: 0, won: 0 },
+  sessionGoal: { plus: 0, minus: 0, saidPlus: false, saidMinus: false },
+  facePick: 4242,
   history: [],
   table: null,
   filter: 'alle',
@@ -51,8 +56,15 @@ const App = {
       this.renderLobby();
     });
     $('modal-back').addEventListener('mousedown', e => { if (e.target.id === 'modal-back' && this.modalDismissable) this.closeModal(); });
-    window.addEventListener('beforeunload', () => { this.abandonHand(); this.save(); Campaign.save(); });
+    window.addEventListener('beforeunload', () => {
+      if (this.importing) return;
+      this.abandonHand();
+      this.save();
+      Campaign.save();
+    });
     TableUI.init();
+    $('btn-goal').addEventListener('click', () => this.showSessionGoal());
+    $('save-file').addEventListener('change', e => { this.importSaveFile(e.target.files && e.target.files[0]); });
     this.shuffleOccupancy();
     setInterval(() => { if (!this.table) { this.shuffleOccupancy(); this.renderLobby(); } }, 9000);
     Campaign.load();
@@ -112,6 +124,16 @@ const App = {
     try { this.history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); } catch (e) { this.history = []; }
     if (!Array.isArray(this.history)) this.history = [];
     try { Object.assign(this.session, JSON.parse(sessionStorage.getItem(SESSION_KEY) || '{}')); } catch (e) { /* keine Sitzungsdaten */ }
+    try {
+      const g = JSON.parse(sessionStorage.getItem(SESSION_GOAL_KEY) || 'null');
+      if (g && typeof g === 'object') {
+        this.sessionGoal.plus = Math.max(0, g.plus | 0);
+        this.sessionGoal.minus = Math.max(0, g.minus | 0);
+        this.sessionGoal.saidPlus = !!g.saidPlus;
+        this.sessionGoal.saidMinus = !!g.saidMinus;
+      }
+    } catch (e) { /* kein Sitzungsziel */ }
+    this.facePick = this.avatarSeed;
     this.save();
   },
 
@@ -131,6 +153,7 @@ const App = {
 
   saveSession() {
     try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(this.session)); } catch (e) { /* Sitzung nicht speicherbar */ }
+    try { sessionStorage.setItem(SESSION_GOAL_KEY, JSON.stringify(this.sessionGoal)); } catch (e) { /* Ziel nicht speicherbar */ }
   },
 
   saveHistory() {
@@ -502,6 +525,7 @@ const App = {
       if (place === 1 && !t.cfg.campaign) this.stat('sngWins', 1);
       this.save();
       this.updateBankroll();
+      if (!t.cfg.campaign) this.checkSessionGoal();
     }
     const profit = prize - t.cfg.buyIn;
     const standings = t.places.slice().sort((a, b) => a.place - b.place)
@@ -688,7 +712,7 @@ const App = {
     if (t.cfg.campaign) {
       const cash = !t.cfg.tournament;
       const net = me.stack - me.handStart;
-      Campaign.recordHand({
+      Campaign.noteHand({
         ts: Date.now(), table: t.cfg.name, mode: cash ? 'cash' : 'sng', no: t.handNo,
         blinds: fmt(t.sb) + '/' + fmt(t.bb), hole: me.hole.slice(), board: t.board.slice(), net,
         won: winners.includes(me), folded: me.folded,
@@ -717,6 +741,132 @@ const App = {
     if (this.history.length > HISTORY_MAX) this.history.length = HISTORY_MAX;
     this.saveHistory();
     this.save();
+    this.checkSessionGoal();
+  },
+
+  sessionNet() { return this.session.cash + this.session.sng; },
+
+  sessionGoalShort() {
+    const g = this.sessionGoal;
+    const net = this.sessionNet();
+    if (!g.plus && !g.minus) return '';
+    if (g.plus && net >= g.plus) return 'Ziel +' + fmt(g.plus) + ' erreicht';
+    if (g.minus && net <= -g.minus) return 'Grenze −' + fmt(g.minus) + ' erreicht';
+    const bits = [];
+    if (g.plus) bits.push('+' + fmt(g.plus));
+    if (g.minus) bits.push('−' + fmt(g.minus));
+    return 'Ziel ' + bits.join(' / ');
+  },
+
+  checkSessionGoal() {
+    if (this.table && this.table.cfg.campaign) return;
+    const net = this.sessionNet();
+    const g = this.sessionGoal;
+    if (g.plus > 0 && net >= g.plus && !g.saidPlus) {
+      g.saidPlus = true;
+      this.toast('Sitzungsziel erreicht: ' + signed(net) + ' Chips. Du kannst aufstehen.');
+    }
+    if (g.minus > 0 && net <= -g.minus && !g.saidMinus) {
+      g.saidMinus = true;
+      this.toast('Verlustgrenze erreicht: ' + signed(net) + ' Chips. Du kannst aufstehen.');
+    }
+    this.saveSession();
+  },
+
+  showSessionGoal() {
+    const t = this.table;
+    if (!t || t.cfg.campaign) return;
+    const g = this.sessionGoal;
+    this.openModal(`<h2>Sitzungsziel</h2>
+      <p>Freiwillig, nur für das freie Spiel. Die Sitzung zählt Cash und Sit &amp; Go seit dem Öffnen dieses Tabs. Bei Erreichen gibt es einen Hinweis, aufstehen musst du selbst.</p>
+      <p>Aktuelle Sitzung: <b class="${this.sessionNet() > 0 ? 'pos' : this.sessionNet() < 0 ? 'neg' : ''}">${signed(this.sessionNet())}</b></p>
+      <label class="field">Aufstehen bei plus <input type="number" id="goal-plus" min="0" step="1" value="${g.plus || ''}" placeholder="kein Ziel"></label>
+      <label class="field">Aufstehen bei minus <input type="number" id="goal-minus" min="0" step="1" value="${g.minus || ''}" placeholder="keine Grenze"></label>
+      <div class="row"><button class="btn btn-ghost" id="goal-clear">Ziel löschen</button><button class="btn btn-ghost" data-close>Abbrechen</button><button class="btn btn-gold" id="goal-ok">Merken</button></div>`, true);
+    $('goal-clear').addEventListener('click', () => {
+      this.sessionGoal = { plus: 0, minus: 0, saidPlus: false, saidMinus: false };
+      this.saveSession();
+      this.closeModal();
+      if (this.table) TableUI.render(this.table);
+      this.toast('Sitzungsziel gelöscht.');
+    });
+    $('goal-ok').addEventListener('click', () => {
+      const plus = Math.max(0, Math.round(+$('goal-plus').value || 0));
+      const minus = Math.max(0, Math.round(+$('goal-minus').value || 0));
+      this.sessionGoal = { plus, minus, saidPlus: false, saidMinus: false };
+      this.saveSession();
+      this.closeModal();
+      if (this.table) TableUI.render(this.table);
+      this.checkSessionGoal();
+      this.toast(plus || minus ? 'Sitzungsziel gemerkt.' : 'Kein Sitzungsziel gesetzt.');
+    });
+  },
+
+  exportSave() {
+    if (this.table) { this.toast('Bitte zuerst den Tisch verlassen.'); return; }
+    this.save();
+    Campaign.save();
+    let store = null, campaign = null;
+    try { store = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { store = null; }
+    try { campaign = JSON.parse(localStorage.getItem(CAMPAIGN_KEY) || 'null'); } catch (e) { campaign = null; }
+    const payload = {
+      app: SAVE_FILE_APP,
+      version: 1,
+      savedAt: new Date().toISOString(),
+      store,
+      history: this.history,
+      campaign,
+      campaignHistory: Campaign.history,
+      read: AI.exportModel(),
+      session: this.session,
+      sessionGoal: this.sessionGoal
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'cornys-pokerclub-spielstand.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    this.toast('Spielstand als Datei gesichert.');
+  },
+
+  importSaveFile(file) {
+    if (this.table) { this.toast('Bitte zuerst den Tisch verlassen.'); return; }
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      let data = null;
+      try { data = JSON.parse(String(reader.result || '')); } catch (e) { data = null; }
+      if (!data || data.app !== SAVE_FILE_APP || data.version !== 1 || !data.store || typeof data.store !== 'object') {
+        this.toast('Diese Datei ist kein Spielstand von Cornys Pokerclub.');
+        return;
+      }
+      this.openModal(`<h2>Spielstand einlesen?</h2>
+        <p>Freies Konto, Statistik, Handverlauf und Kampagne in diesem Browser werden durch die Datei ersetzt.</p>
+        <p class="warn">Das lässt sich nicht rückgängig machen.</p>
+        <div class="row"><button class="btn btn-ghost" data-close>Abbrechen</button><button class="btn btn-danger" id="import-ok">Ja, einlesen</button></div>`, true);
+      $('import-ok').addEventListener('click', () => {
+        try {
+          localStorage.setItem(STORE_KEY, JSON.stringify(data.store));
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(Array.isArray(data.history) ? data.history : []));
+          if (data.campaign && typeof data.campaign === 'object') localStorage.setItem(CAMPAIGN_KEY, JSON.stringify(data.campaign));
+          else localStorage.removeItem(CAMPAIGN_KEY);
+          localStorage.setItem(CAMPAIGN_HISTORY_KEY, JSON.stringify(Array.isArray(data.campaignHistory) ? data.campaignHistory : []));
+          AI.importModel(data.read || {});
+          if (data.session && typeof data.session === 'object') sessionStorage.setItem(SESSION_KEY, JSON.stringify(data.session));
+          if (data.sessionGoal && typeof data.sessionGoal === 'object') sessionStorage.setItem(SESSION_GOAL_KEY, JSON.stringify(data.sessionGoal));
+        } catch (e) {
+          this.toast('Der Spielstand konnte nicht eingelesen werden.');
+          return;
+        }
+        this.importing = true;
+        location.reload();
+      });
+    };
+    reader.onerror = () => this.toast('Die Datei konnte nicht gelesen werden.');
+    reader.readAsText(file);
   },
 
   /* ---------- Statistik und Handverlauf ---------- */
@@ -761,7 +911,7 @@ const App = {
         ${row('Gratis-Chips geholt', fmt(s.freeClaims) + '×')}
       </div>
       <h3>So sehen dich die Bots</h3>
-      <p class="small-note">${read.label}${read.n ? ` · ${fmt(read.n)} Hände beobachtet: ${pct(read.loose, 1)} freiwillig mitgespielt, ${pct(read.raiseRate, 1)} vor dem Flop erhöht${read.facing ? `; auf Einsätze nach dem Flop ${pct(read.foldRate, 1)} gepasst, ${pct(read.callRate, 1)} mitgegangen` : ''}` : ''}. Die Bots merken sich nur, was am Tisch zu sehen ist – nie deine verdeckten Karten – und vergessen es beim Neuladen.</p>
+      <p class="small-note">${read.label}${read.n ? ` · ${fmt(read.n)} Hände beobachtet: ${pct(read.loose, 1)} freiwillig mitgespielt, ${pct(read.raiseRate, 1)} vor dem Flop erhöht${read.facing ? `; auf Einsätze nach dem Flop ${pct(read.foldRate, 1)} gepasst, ${pct(read.callRate, 1)} mitgegangen` : ''}` : ''}. Die Bots merken sich nur, was am Tisch zu sehen ist – nie deine verdeckten Karten. Das kurze Bild bleibt auch nach dem Neuladen erhalten.</p>
       <h3>Letzte Hände <small>(${this.history.length} von max. ${HISTORY_MAX} gespeichert)</small></h3>
       <div class="hist-list">${hist || '<p class="small-note">Noch keine Hände gespielt.</p>'}</div>
       <div class="row"><button class="btn btn-gold" data-close>Schließen</button></div>`, true);
@@ -784,8 +934,21 @@ const App = {
         <div class="log">${h.lines.map(([m, c]) => `<div class="${c}">${escapeHtml(m)}</div>`).join('')}</div></div>
     </details>`).join('');
     const open = Campaign.current();
+    const cs = Campaign.data.stats || EMPTY_CAMPAIGN_STATS;
+    const row = (k, v) => `<div class="kv"><span>${k}</span><b>${v}</b></div>`;
+    let konto = Campaign.data.bankroll;
+    const t = this.table;
+    const me = t && t.cfg.campaign && !t.cfg.tournament ? t.human() : null;
+    if (me) konto += me.stack + (me.bet || 0) + (t.pendingTopUp || 0);
     this.openModal(`<h2>Kampagne · Hände</h2>
-      <p class="small-note">Story-Konto ${fmt(Campaign.data.bankroll)} · ${Campaign.data.card ? 'Clubkarte' : 'Station ' + open.n + ' · ' + open.title}. Die freie Statistik und der freie Handverlauf bleiben unverändert.</p>
+      <p class="small-note">${Campaign.data.card ? 'Clubkarte' : 'Station ' + open.n + ' · ' + open.title}. Die freie Statistik und der freie Handverlauf bleiben unverändert.</p>
+      <h3>Kampagnenbilanz</h3>
+      <div class="kv-grid">
+        ${row('Gespielte Hände', fmt(cs.hands))}${row('Gewonnene Hände', fmt(cs.won))}
+        ${row('Story-Konto', fmt(konto))}
+        ${row('Cash-Bilanz', `<span class="${cls(cs.cashNet)}">${signed(cs.cashNet)}</span>`)}
+      </div>
+      <p class="small-note">Die Cash-Bilanz zählt die Kampagnenhände am Cash-Tisch. Turnierchips stehen nicht auf dem Story-Konto; dort zählen Buy-in und Preis.</p>
       <h3>Letzte Kampagnenhände <small>(${Campaign.history.length} von max. ${CAMPAIGN_HISTORY_MAX} gespeichert)</small></h3>
       <div class="hist-list">${hist || '<p class="small-note">Noch keine Kampagnenhände gespielt.</p>'}</div>
       <div class="row"><button class="btn btn-gold" data-close>Schließen</button></div>`, true);
@@ -794,8 +957,12 @@ const App = {
   /* ---------- Einstellungen und Hilfe ---------- */
   showSettings() {
     const s = this.settings;
+    this.facePick = this.avatarSeed;
+    const seeds = FACE_SEEDS.includes(this.avatarSeed) ? FACE_SEEDS : [this.avatarSeed].concat(FACE_SEEDS);
+    const faces = seeds.map(seed => `<button type="button" class="face-btn${seed === this.avatarSeed ? ' active' : ''}" data-face="${seed}" title="Gesicht wählen">${Gfx.avatar(seed, { human: true })}</button>`).join('');
     this.openModal(`<h2>Einstellungen</h2>
       <label class="field">Dein Name <input type="text" id="set-name" maxlength="16" value="${escapeHtml(this.name)}"></label>
+      <div class="face-pick"><span>Dein Gesicht</span><div class="face-grid" id="face-grid">${faces}</div></div>
       <label class="field">Spieltempo
         <select id="set-speed">
           <option value="gemuetlich">Gemütlich</option><option value="normal">Normal</option><option value="schnell">Schnell</option><option value="turbo">Turbo</option>
@@ -806,11 +973,28 @@ const App = {
       <label class="field">Vierfarbiges Kartendeck <input type="checkbox" id="set-four" ${s.fourColor ? 'checked' : ''}></label>
       <label class="field">Handstärke anzeigen <input type="checkbox" id="set-strength" ${s.showStrength ? 'checked' : ''}></label>
       <label class="field">Spielertyp der Gegner anzeigen <input type="checkbox" id="set-styles" ${s.showStyles ? 'checked' : ''}></label>
+      <div class="save-actions">
+        <button class="btn btn-ghost btn-small" id="set-export">Spielstand sichern</button>
+        <button class="btn btn-ghost btn-small" id="set-import">Spielstand einlesen</button>
+      </div>
+      <p class="small-note">Die Datei enthält freies Konto, Statistik, Handverlauf und Kampagne. Sie bleibt auf deinem Gerät, ohne Server.</p>
       <div class="row" style="justify-content:space-between">
         <button class="btn btn-ghost btn-small" id="set-reset">Spielstand zurücksetzen</button>
         <button class="btn btn-gold" id="set-ok">Fertig</button>
       </div>`, true);
     $('set-speed').value = s.speed;
+    $('face-grid').addEventListener('click', e => {
+      const b = e.target.closest('[data-face]');
+      if (!b) return;
+      this.facePick = +b.dataset.face;
+      $('face-grid').querySelectorAll('.face-btn').forEach(x => x.classList.toggle('active', x === b));
+    });
+    $('set-export').addEventListener('click', () => this.exportSave());
+    $('set-import').addEventListener('click', () => {
+      if (this.table) { this.toast('Bitte zuerst den Tisch verlassen.'); return; }
+      $('save-file').value = '';
+      $('save-file').click();
+    });
     $('set-volume').addEventListener('input', e => { $('set-volume-out').textContent = e.target.value + ' %'; Sound.setVolume(+e.target.value / 100); });
     $('set-volume').addEventListener('change', () => { Sound.setEnabled(true); Sound.play('chips'); Sound.setEnabled($('set-sound').checked); });
     $('set-ok').addEventListener('click', () => {
@@ -827,6 +1011,9 @@ const App = {
       s.fourColor = $('set-four').checked;
       s.showStrength = $('set-strength').checked;
       s.showStyles = $('set-styles').checked;
+      this.avatarSeed = this.facePick || this.avatarSeed;
+      const seated = this.table && this.table.human();
+      if (seated) seated.avatarSeed = this.avatarSeed;
       Sound.setEnabled(s.sound);
       Sound.setVolume(s.volume / 100);
       this.save();
@@ -882,7 +1069,8 @@ const App = {
       <p><b>Gratis-Chips:</b> Reicht dein Konto nicht mehr für das Mindest-Buy-in des Tisches oder Turniers, das du spielen willst, und liegt es unter ${fmt(FREE_CHIPS_TO)}, füllen Gratis-Chips es auf ${fmt(FREE_CHIPS_TO)} auf – in der Lobby oder direkt im Pleite-Dialog am Tisch.</p>
       <p><b>Aussetzen:</b> Am Cash-Tisch bekommst du keine Karten und zahlst keine Blinds, dein Platz bleibt frei. Im Sit &amp; Go laufen deine Blinds weiter und deine Hände werden automatisch gepasst. <b>Pause</b> hält den ganzen Tisch an.</p>
       <p><b>Sit &amp; Go:</b> Feste Spielerzahl, Turnierchips statt Konto-Chips, steigende Blinds, kein Nachkaufen. Die besten Plätze teilen sich die Buy-ins.</p>
-      <p><b>Kampagne:</b> Die Clubkarte hat ein eigenes Story-Konto. Stationen öffnen sich der Reihe nach. Freies Konto und freie Statistik bleiben getrennt. Die letzten Kampagnenhände stehen in der Statistik, solange die Kampagne offen ist.</p>
+      <p><b>Kampagne:</b> Die Clubkarte hat ein eigenes Story-Konto. Stationen öffnen sich der Reihe nach. Freies Konto und freie Statistik bleiben getrennt. Die Kampagnenbilanz und die letzten Kampagnenhände stehen in der Statistik, solange die Kampagne offen ist.</p>
+      <p><b>Club und Spielstand:</b> An einigen freien Tischen sitzt ein Stammgast, die übrigen Plätze bleiben Zufallsgäste. In den Einstellungen wählst du dein Gesicht und sicherst den Spielstand als Datei. Am freien Tisch kannst du ein freiwilliges Sitzungsziel setzen.</p>
       <h3>Handrangfolge (von stark nach schwach)</h3>
       <ul class="ranking">${list.map(([n, c]) => `<li><span>${n}</span>${ex(c)}</li>`).join('')}</ul>
       <div class="row"><button class="btn btn-gold" data-close>Alles klar</button></div>`, true);

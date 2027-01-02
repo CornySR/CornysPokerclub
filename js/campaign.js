@@ -5,6 +5,7 @@ const CAMPAIGN_KEY = 'cornysPokerclub.campaign.v1';
 const CAMPAIGN_HISTORY_KEY = 'cornysPokerclub.campaign.history.v1';
 const CAMPAIGN_HISTORY_MAX = 20;
 const CAMPAIGN_START = 10000;
+const EMPTY_CAMPAIGN_STATS = { hands: 0, won: 0, cashNet: 0, sngNet: 0 };
 
 const CAMPAIGN_CAST = {
   mara:    { name: 'Mara Quell',   seed: 61001, style: 'solide' },
@@ -101,7 +102,8 @@ const Campaign = {
       card: false,
       freeClaims: 0,
       atTable: 0,
-      inTournament: null
+      inTournament: null,
+      stats: Object.assign({}, EMPTY_CAMPAIGN_STATS)
     };
   },
 
@@ -117,6 +119,13 @@ const Campaign = {
       d.seen = raw.seen && typeof raw.seen === 'object' ? raw.seen : {};
       d.card = !!raw.card;
       d.freeClaims = raw.freeClaims | 0;
+      d.stats = Object.assign({}, EMPTY_CAMPAIGN_STATS);
+      if (raw.stats && typeof raw.stats === 'object') {
+        d.stats.hands = Math.max(0, raw.stats.hands | 0);
+        d.stats.won = Math.max(0, raw.stats.won | 0);
+        d.stats.cashNet = typeof raw.stats.cashNet === 'number' ? raw.stats.cashNet : 0;
+        d.stats.sngNet = typeof raw.stats.sngNet === 'number' ? raw.stats.sngNet : 0;
+      }
       if (raw.atTable > 0) {
         d.bankroll += raw.atTable;
         this.returnedChips = raw.atTable;
@@ -149,6 +158,15 @@ const Campaign = {
     this.saveHistory();
   },
 
+  noteHand(entry) {
+    const s = this.data.stats || (this.data.stats = Object.assign({}, EMPTY_CAMPAIGN_STATS));
+    s.hands++;
+    if (entry.won) s.won++;
+    if (entry.mode === 'sng') s.sngNet += entry.net;
+    else s.cashNet += entry.net;
+    this.recordHand(entry);
+  },
+
   /* Nach dem Neuladen zählt eine Cash-Sitzung wie Aufstehen: Chips sind zurück, das Ziel wird geprüft. */
   settleReturnedSitting() {
     const sitting = this.returnedSitting;
@@ -178,6 +196,7 @@ const Campaign = {
       seen: this.data.seen,
       card: this.data.card,
       freeClaims: this.data.freeClaims,
+      stats: this.data.stats || Object.assign({}, EMPTY_CAMPAIGN_STATS),
       atTable: cash && me ? me.stack + (t.pendingTopUp || 0) : 0,
       inTournament: t && t.cfg.campaign && t.cfg.tournament && me && !me.out ? t.cfg.name : null,
       sitting: cash && this.sitting ? { id: this.sitting.id, invested: this.sitting.invested } : null

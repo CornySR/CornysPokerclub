@@ -51,6 +51,8 @@ und öffnet dann `http://localhost:8080/play.html` (oder `http://localhost:8080`
 
 Startkapital: 10.000 Chips (Spielgeld).
 
+An einigen freien Tischen sitzt ein Stammgast aus dem Club: Tilda Kruse in der Anfängerbucht, Raimund Pell in der Hafenkneipe, Nika Holm am Heads-up (Cash-Tisch und Turnier), Martha Lenz beim Goldenen Hirsch und Lenz Ward im Kristallsaal. Die übrigen Plätze bleiben Zufallsgäste. Freies Konto und Kampagne bleiben getrennt. Rheinterrasse, Feierabend-Turnier und Großes Rheinturnier setzen weiter nur Zufallsgäste.
+
 ### Gratis-Chips
 
 Gratis-Chips hängen vom Konto ab: Reicht dein Konto nicht mehr für das Mindest-Buy-in des Tisches oder Turniers,
@@ -62,7 +64,7 @@ fragt vorher nach und setzt das Konto auf 10.000.
 
 ## Kampagne: Die Clubkarte
 
-In der Lobby öffnet **Kampagne** eine Einzelspielergeschichte mit sechs Stationen. Gespielt wird mit einem eigenen Story-Konto, getrennt vom freien Konto. Die nächste Station öffnet sich erst, wenn der Auftrag erfüllt ist. Am Tisch stehen Stationsziel und Stand der Sitzung. Am Ende steht eine Einladungsrunde um die Clubkarte. Fortschritt, Story-Konto und die letzten 20 Kampagnenhände bleiben lokal im Browser. Das freie Spiel, das freie Konto, die freie Statistik und der freie Handverlauf bleiben daneben unverändert. Wer eine Kampagnen-Cash-Sitzung neu lädt, steht damit auf: die Chips gehen aufs Story-Konto, und ein schon erreichtes Sitzungsziel zählt.
+In der Lobby öffnet **Kampagne** eine Einzelspielergeschichte mit sechs Stationen. Gespielt wird mit einem eigenen Story-Konto, getrennt vom freien Konto. Die nächste Station öffnet sich erst, wenn der Auftrag erfüllt ist. Am Tisch stehen Stationsziel und Stand der Sitzung. Am Ende steht eine Einladungsrunde um die Clubkarte. Fortschritt, Story-Konto, eine kurze Kampagnenbilanz und die letzten 20 Kampagnenhände bleiben lokal im Browser. Das freie Spiel, das freie Konto, die freie Statistik und der freie Handverlauf bleiben daneben unverändert. Wer eine Kampagnen-Cash-Sitzung neu lädt, steht damit auf: die Chips gehen aufs Story-Konto, und ein schon erreichtes Sitzungsziel zählt.
 
 ## Sit & Go-Turniere
 
@@ -84,6 +86,9 @@ Alles bleibt lokal im Browser (localStorage), auch nach dem Neuladen:
   Cash-Bilanz, Sit & Go-Ergebnisse, Anzahl Gratis-Chips)
 - Bilanz der aktuellen Sitzung (seit Öffnen des Tabs, übersteht Neuladen)
 - die letzten 60 Hände mit Karten, Board, Ergebnis und vollständigem Verlauf (Statistik-Symbol oben rechts)
+- das kurze Bild, das die Bots von deinen sichtbaren Aktionen haben
+
+In den Einstellungen lässt sich der Spielstand als Datei sichern und wieder einlesen: freies Konto, Statistik, Handverlauf und Kampagne. Die Datei bleibt auf dem Gerät, ohne Server. Am freien Tisch kann ein freiwilliges Sitzungsziel stehen, etwa aufstehen bei plus oder minus so vielen Chips.
 
 ## Bedienung
 
@@ -95,8 +100,8 @@ Alles bleibt lokal im Browser (localStorage), auch nach dem Neuladen:
   Hand aussetzt, spielt diese noch zu Ende. Im Sit & Go laufen deine Blinds weiter und deine Hände werden automatisch gepasst.
 - „Pause“ hält den ganzen Tisch an, „← Lobby“ verlässt den Tisch
 - Am Handy im Hochformat: eigenes, hohes Tischlayout mit großen Knöpfen
-- Einstellungen (⚙): Name, Spieltempo, Sound an/aus, Lautstärke, Erinnerungston, wenn du am Zug bist,
-  vierfarbiges Deck, Handstärke-Anzeige, Spielertyp der Gegner anzeigen
+- Einstellungen (⚙): Name, Gesicht, Spieltempo, Sound an/aus, Lautstärke, Erinnerungston, wenn du am Zug bist,
+  vierfarbiges Deck, Handstärke-Anzeige, Spielertyp der Gegner anzeigen, Spielstand sichern und einlesen
 - Klänge (alle live erzeugt, keine Audiodateien): Karten, Chips, All-in, Gewinn, Verlust, steigende Blinds und
   ein Hinweis, wenn du am Zug bist
 
@@ -109,8 +114,8 @@ Dazu kommen gelegentliche Bluffs und Slowplays je nach Typ.
 
 Während einer Sitzung merken sich die Bots, wie oft du auf Einsätze passt, mitgehst oder erhöhst, und passen sich
 behutsam an: Wer oft aufgibt, wird etwas öfter angeblufft, wer viel erhöht, wird etwas öfter bezahlt, wer jeden Einsatz
-mitgeht, wird seltener angeblufft. Sie sehen dabei nur die Aktionen am Tisch, nie deine verdeckten Karten, und vergessen
-alles beim Neuladen. Was sie gerade von dir halten, steht in der Statistik.
+mitgeht, wird seltener angeblufft. Sie sehen dabei nur die Aktionen am Tisch, nie deine verdeckten Karten. Das kurze Bild
+bleibt auch nach dem Neuladen erhalten, die Anpassung bleibt klein. Was sie gerade von dir halten, steht in der Statistik.
 
 ## Für Entwickler
 

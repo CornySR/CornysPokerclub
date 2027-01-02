@@ -138,7 +138,10 @@ const Gfx = (() => {
       : mustache ? `<path d="M40 60 Q50 55 60 60 Q50 59 40 60 Z" fill="${hairCol}" stroke="${hairCol}" stroke-width="2"/>` : '';
 
     const human = opts.human
-      ? `<path d="M26 40 Q28 15 50 15 Q72 15 74 40 Z" fill="#f0b429"/><path d="M50 37 L84 40 Q76 46 50 41 Z" fill="#c98a0b"/><text x="50" y="33" font-size="12" font-weight="900" text-anchor="middle" fill="#3a2600" font-family="Arial,sans-serif">C</text>`
+      ? (() => {
+          const capCol = pick(rng, ['#f0b429', '#e07a3d', '#d9c27a', '#c45c4a', '#7eb0d6']);
+          return `<path d="M26 40 Q28 15 50 15 Q72 15 74 40 Z" fill="${capCol}"/><path d="M50 37 L84 40 Q76 46 50 41 Z" fill="#c98a0b"/><text x="50" y="33" font-size="12" font-weight="900" text-anchor="middle" fill="#3a2600" font-family="Arial,sans-serif">C</text>`;
+        })()
       : '';
 
     return `<svg viewBox="0 0 100 100" class="avatar-svg">

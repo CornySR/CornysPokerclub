@@ -2,12 +2,12 @@
 /* Service Worker von Cornys Pokerclub: speichert nur die eigenen Dateien dieser Seite,
    damit Startseite und Spiel nach dem ersten Besuch auch ohne Internet laden. */
 
-const CACHE = 'cornys-pokerclub-v1';
+const CACHE = 'cornys-pokerclub-v2';
 const SCOPE = new URL('./', self.location).pathname;
 const ASSETS = [
   './', 'index.html', 'play.html', 'manifest.webmanifest',
   'css/style.css', 'css/landing.css',
-  'js/cards.js', 'js/ai.js', 'js/game.js', 'js/graphics.js', 'js/sound.js', 'js/ui.js', 'js/app.js', 'js/landing.js', 'js/pwa.js',
+  'js/cards.js', 'js/ai.js', 'js/game.js', 'js/graphics.js', 'js/sound.js', 'js/ui.js', 'js/campaign.js', 'js/app.js', 'js/landing.js', 'js/pwa.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'
 ];
 

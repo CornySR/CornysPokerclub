@@ -74,6 +74,7 @@ const TableUI = {
     stage.style.setProperty('--felt-dark', th.feltDark);
     $('felt-mark').innerHTML = 'Cornys Pokerclub<small>' + table.cfg.name.toUpperCase() + '</small>';
     $('btn-topup').hidden = !!table.cfg.tournament;
+    $('btn-goal').hidden = !!table.cfg.campaign;
     $('log-panel').classList.remove('open');
     this.showControls(false);
     this.fit();
@@ -141,10 +142,16 @@ const TableUI = {
       html += '<small class="session-net' + (stand && stand.net > 0 ? ' pos' : stand && stand.net < 0 ? ' neg' : '') + '">Kampagne' + (stand ? ' · ' + stand.short : '') + '</small>';
     } else {
       info += ' · Sitzung <span class="' + (net > 0 ? 'pos' : net < 0 ? 'neg' : '') + '">' + signed(net) + '</span>';
-      html += '<small class="session-net ' + (net > 0 ? 'pos' : net < 0 ? 'neg' : '') + '">Sitzung ' + signed(net) + '</small>';
+      const goal = App.sessionGoalText();
+      if (goal) info += ' · ' + goal;
+      const goalShort = App.sessionGoalShort();
+      html += '<small class="session-net ' + (net > 0 ? 'pos' : net < 0 ? 'neg' : '') + '">Sitzung ' + signed(net) + (goalShort ? ' · ' + goalShort : '') + '</small>';
+      $('table-info').classList.toggle('has-goal', !!goal);
     }
     $('table-title').innerHTML = html;
     $('table-info').innerHTML = info;
+    if (t.cfg.campaign) $('table-info').classList.remove('has-goal');
+    this.fit();
   },
 
   campaignStanding(t) {

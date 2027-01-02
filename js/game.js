@@ -36,12 +36,29 @@ const BOT_NAMES = ['Klaus', 'Uschi', 'Hans-Peter', 'Gisela', 'Jürgen', 'Helga',
   'Bernd', 'Petra', 'Fritz', 'Moni', 'Rüdiger', 'Heike', 'Lars', 'Anke', 'Kalle', 'Svenja', 'Detlef', 'Biggi',
   'Horst', 'Elke', 'Torsten', 'Karin', 'Olli', 'Jutta', 'Günther', 'Mareike', 'Sven', 'Frieda', 'Ole', 'Hannelore'];
 
+/* Stammgäste der freien Tische. Dieselben Namen, Gesichter und Typen wie in der Kampagne.
+   Die übrigen Plätze bleiben Zufallsgäste. Die Kampagne setzt ihre Gegner weiter über campaignCast. */
+const FREE_REGULARS = {
+  anfaenger: { name: 'Tilda Kruse', seed: 61002, style: 'fels' },
+  kneipe:    { name: 'Raimund Pell', seed: 61003, style: 'wild' },
+  duell:     { name: 'Nika Holm', seed: 61004, style: 'hai' },
+  hirsch:    { name: 'Martha Lenz', seed: 61006, style: 'solide' },
+  kristall:  { name: 'Lenz Ward', seed: 61007, style: 'hai' },
+  'sng-duell': { name: 'Nika Holm', seed: 61004, style: 'hai' }
+};
+const REGULAR_NAMES = [...new Set(Object.values(FREE_REGULARS).map(r => r.name))];
+
+function freeRegular(cfg) {
+  if (!cfg || cfg.campaign) return null;
+  return FREE_REGULARS[cfg.id] || null;
+}
+
 class Abort extends Error {}
 
 let playerIdCounter = 1;
 
 function makeBot(table, usedNames) {
-  const free = BOT_NAMES.filter(n => !usedNames.includes(n));
+  const free = BOT_NAMES.filter(n => !usedNames.includes(n) && !REGULAR_NAMES.includes(n));
   const name = free[Math.floor(Math.random() * free.length)] || ('Gast ' + playerIdCounter);
   const style = AI.STYLE_KEYS[Math.floor(Math.random() * AI.STYLE_KEYS.length)];
   const share = 0.45 + Math.random() * 0.55;
@@ -54,6 +71,13 @@ function makeCastBot(table, member) {
     ? table.cfg.startStack
     : Math.round((table.cfg.min + (table.cfg.max - table.cfg.min) * 0.7) / table.sb) * table.sb;
   return newPlayer({ name: member.name, stack, isHuman: false, style: member.style, avatarSeed: member.seed, campaignCast: true });
+}
+
+function makeRegularBot(table, member) {
+  const stack = table.cfg.tournament
+    ? table.cfg.startStack
+    : Math.round((table.cfg.min + (table.cfg.max - table.cfg.min) * 0.7) / table.sb) * table.sb;
+  return newPlayer({ name: member.name, stack, isHuman: false, style: member.style, avatarSeed: member.seed, clubRegular: true });
 }
 
 function newPlayer(o) {
@@ -98,13 +122,19 @@ class PokerTable {
   seatStartingBots() {
     const cfg = this.cfg;
     const cast = cfg.campaignCast || [];
+    const regular = freeRegular(cfg);
     const botCount = cfg.campaign
       ? Math.min(cfg.seats - 1, Math.max(cast.length, cfg.seats === 2 ? 1 : cfg.seats - 1))
       : (cfg.seats === 2 ? 1 : Math.max(2, cfg.seats - 1 - Math.floor(Math.random() * 2)));
     const free = [];
     for (let i = 0; i < cfg.seats; i++) free.push(i);
     Cards.shuffle(free);
-    for (let k = 0; k < botCount; k++) {
+    let seated = 0;
+    if (regular && botCount > 0) {
+      this.seats[free[0]] = makeRegularBot(this, regular);
+      seated = 1;
+    }
+    for (let k = seated; k < botCount; k++) {
       this.seats[free[k]] = cast[k] ? makeCastBot(this, cast[k]) : makeBot(this, this.usedNames());
     }
   }
@@ -206,7 +236,7 @@ class PokerTable {
     for (let i = 0; i < this.seats.length; i++) {
       const p = this.seats[i];
       if (!p || p.isHuman) continue;
-      if (p.campaignCast && this.cfg.campaign) {
+      if ((p.campaignCast && this.cfg.campaign) || p.clubRegular) {
         if (p.stack <= 0) {
           p.stack = this.cfg.min;
           this.log(p.name + ' bleibt am Tisch und setzt sich mit ' + fmt(p.stack) + ' Chips neu.', 'sys');
@@ -225,6 +255,15 @@ class PokerTable {
           p.stack += add;
           this.log(p.name + ' kauft ' + fmt(add) + ' Chips nach.', 'sys');
         }
+      }
+    }
+    const regular = freeRegular(this.cfg);
+    if (regular && !this.players().some(p => p.clubRegular)) {
+      const idx = this.firstFreeSeat();
+      if (idx >= 0) {
+        const b = makeRegularBot(this, regular);
+        this.seats[idx] = b;
+        this.log(b.name + ' nimmt wieder Platz (' + fmt(b.stack) + ' Chips).', 'sys');
       }
     }
     // Freie Plätze wieder auffüllen (einer bleibt gelegentlich leer)
@@ -644,9 +683,14 @@ class TournamentTable extends PokerTable {
     this.humanPlace = 0;
     const humanSpot = Math.floor(Math.random() * cfg.seats);
     const cast = (cfg.campaignCast || []).slice();
+    const regular = freeRegular(cfg);
+    let regularSeated = false;
     for (let i = 0; i < cfg.seats; i++) {
       if (i === humanSpot) continue;
-      const b = cast.length ? makeCastBot(this, cast.shift()) : makeBot(this, this.usedNames());
+      let b;
+      if (cast.length) b = makeCastBot(this, cast.shift());
+      else if (regular && !regularSeated) { b = makeRegularBot(this, regular); regularSeated = true; }
+      else b = makeBot(this, this.usedNames());
       b.stack = cfg.startStack;
       this.seats[i] = b;
     }

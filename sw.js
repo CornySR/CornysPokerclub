@@ -2,7 +2,7 @@
 /* Service Worker von Cornys Pokerclub: speichert nur die eigenen Dateien dieser Seite,
    damit Startseite und Spiel nach dem ersten Besuch auch ohne Internet laden. */
 
-const CACHE = 'cornys-pokerclub-v3';
+const CACHE = 'cornys-pokerclub-v4';
 const SCOPE = new URL('./', self.location).pathname;
 const ASSETS = [
   './', 'index.html', 'play.html', 'manifest.webmanifest',
